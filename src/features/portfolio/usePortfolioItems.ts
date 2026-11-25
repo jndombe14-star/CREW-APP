@@ -32,6 +32,7 @@ export function useAddPortfolioItem(professionalProfileId: string) {
       if (!picked) return null;
 
       const { error } = await supabase.from('portfolio_items').insert({
+        profile_id: ownerId,
         professional_profile_id: professionalProfileId,
         media_url: picked.url,
         media_type: picked.mediaType,

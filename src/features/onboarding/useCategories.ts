@@ -15,3 +15,19 @@ export function useCategories(kind: CategoryKind | 'pro-or-both' | 'collab-or-bo
     },
   });
 }
+
+// slug -> {label, icon}, for turning stored interest slugs into readable chips.
+export function useCategoryMap() {
+  const { data } = useQuery({
+    queryKey: ['categories', 'all'],
+    queryFn: async () => {
+      const { data: rows, error } = await supabase.from('categories').select('*').order('label');
+      if (error) throw error;
+      return (rows ?? []) as unknown as Category[];
+    },
+    staleTime: 10 * 60_000,
+  });
+  const map = new Map<string, Category>();
+  for (const c of data ?? []) map.set(c.slug, c);
+  return map;
+}

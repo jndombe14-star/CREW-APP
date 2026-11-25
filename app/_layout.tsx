@@ -66,6 +66,8 @@ function AppNavigator() {
         headerBackButtonDisplayMode: 'minimal',
       }}
     >
+      <Stack.Screen name="legal" />
+
       <Stack.Protected guard={!session}>
         <Stack.Screen name="(auth)" />
       </Stack.Protected>
@@ -76,19 +78,33 @@ function AppNavigator() {
 
       <Stack.Protected guard={!!session && hasProfile}>
         <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="pro/[id]" options={{ headerShown: true, title: '' }} />
-        <Stack.Screen name="collab/[id]" options={{ headerShown: true, title: '' }} />
-        <Stack.Screen name="chat/[id]" options={{ headerShown: true, title: '' }} />
+        <Stack.Screen name="pro-setup" />
+        <Stack.Screen name="pro/[id]" />
+        <Stack.Screen name="collab/[id]" />
+        <Stack.Screen name="chat/[id]" />
+        <Stack.Screen name="feed" />
+        <Stack.Screen name="challenges" />
+        <Stack.Screen name="academy/[slug]" />
+        <Stack.Screen name="spot/[id]" />
+        <Stack.Screen name="spot/new" />
+        <Stack.Screen name="project/new" />
+        <Stack.Screen name="project/[id]/index" />
+        <Stack.Screen name="project/[id]/apply" />
+        <Stack.Screen name="project/[id]/applicants" />
+        <Stack.Screen name="project/[id]/logistics" />
+        <Stack.Screen name="quotes/index" />
+        <Stack.Screen name="quotes/new" />
+        <Stack.Screen name="report/[id]" />
+        <Stack.Screen name="settings/capabilities" />
+        <Stack.Screen name="settings/social" />
+        <Stack.Screen name="settings/security" />
         <Stack.Screen name="bookings/index" options={{ headerShown: true, title: 'Mes réservations' }} />
-        <Stack.Screen name="collaborations/create" options={{ headerShown: true, title: 'Nouvelle collaboration' }} />
-        <Stack.Screen name="collaborations/mine" options={{ headerShown: true, title: 'Mes collaborations' }} />
-        <Stack.Screen name="collaborations/[id]" options={{ headerShown: true, title: '' }} />
         <Stack.Screen name="favorites/index" options={{ headerShown: true, title: 'Mes favoris' }} />
         <Stack.Screen name="notifications/index" options={{ headerShown: true, title: 'Notifications' }} />
-        <Stack.Screen name="admin/index" options={{ headerShown: true, title: 'Admin' }} />
+        <Stack.Screen name="admin/index" options={{ headerShown: true, title: 'Administration' }} />
         <Stack.Screen name="profile-edit/personal" options={{ headerShown: true, title: 'Infos personnelles' }} />
         <Stack.Screen name="profile-edit/pro" options={{ headerShown: true, title: 'Profil professionnel' }} />
-        <Stack.Screen name="profile-edit/collab" options={{ headerShown: true, title: 'Profil collab' }} />
+        <Stack.Screen name="profile-edit/collab" options={{ headerShown: true, title: 'Profil créateur' }} />
         <Stack.Screen name="profile-edit/availability" options={{ headerShown: true, title: 'Disponibilités' }} />
       </Stack.Protected>
     </Stack>

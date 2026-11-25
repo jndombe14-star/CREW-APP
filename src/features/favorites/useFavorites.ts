@@ -12,7 +12,7 @@ export function useMyFavorites() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('favorites')
-        .select('*, profiles(*), collaborations(*)')
+        .select('*, profiles(*), collaborations(*), spots(*)')
         .eq('owner_id', userId as string)
         .order('created_at', { ascending: false });
       if (error) throw error;

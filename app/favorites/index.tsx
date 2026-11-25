@@ -24,7 +24,7 @@ export default function FavoritesScreen() {
   return (
     <Screen scroll>
       {(favorites ?? []).length === 0 ? (
-        <EmptyState icon="🤍" title="Aucun favori" description="Enregistre des profils ou des projets depuis Explorer." />
+        <EmptyState icon="🤍" title="Aucun favori" description="Enregistre des profils, projets ou spots depuis Découvrir." />
       ) : (
         <View style={{ gap: spacing.md }}>
           {favorites!.map((favorite) => (
@@ -36,7 +36,9 @@ export default function FavoritesScreen() {
                     favorite.profiles.is_pro_mode ? `/pro/${favorite.profiles.id}` : `/collab/${favorite.profiles.id}`
                   );
                 } else if (favorite.collaborations) {
-                  router.push(`/collaborations/${favorite.collaborations.id}`);
+                  router.push(`/project/${favorite.collaborations.id}`);
+                } else if (favorite.spots) {
+                  router.push(`/spot/${favorite.spots.id}`);
                 }
               }}
             >
@@ -54,6 +56,11 @@ export default function FavoritesScreen() {
                   <View style={{ flex: 1 }}>
                     <Text style={[typography.subtitle, { color: colors.text }]}>{favorite.collaborations.title}</Text>
                     <Text style={[typography.caption, { color: colors.textMuted }]}>Projet collaboratif</Text>
+                  </View>
+                ) : favorite.spots ? (
+                  <View style={{ flex: 1 }}>
+                    <Text style={[typography.subtitle, { color: colors.text }]}>{favorite.spots.name}</Text>
+                    <Text style={[typography.caption, { color: colors.textMuted }]}>Spot de création{favorite.spots.zone ? ` · ${favorite.spots.zone}` : ''}</Text>
                   </View>
                 ) : null}
               </Card>

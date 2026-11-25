@@ -1,14 +1,17 @@
-import { Pressable, Text } from 'react-native';
+import { Pressable } from 'react-native';
+import { Icon } from '@/components/Icon';
 import {
   useIsFavoriteCollaboration,
   useIsFavoriteProfile,
   useToggleFavoriteCollaboration,
   useToggleFavoriteProfile,
 } from '@/features/favorites/useFavorites';
+import { useTheme } from '@/theme/useTheme';
 
-type Props = { profileId: string } | { collaborationId: string };
+type Props = ({ profileId: string } | { collaborationId: string }) & { boxed?: boolean };
 
 export function FavoriteButton(props: Props) {
+  const { colors, radius } = useTheme();
   const isProfile = 'profileId' in props;
 
   const profileFavorite = useIsFavoriteProfile(isProfile ? props.profileId : undefined);
@@ -28,8 +31,17 @@ export function FavoriteButton(props: Props) {
   };
 
   return (
-    <Pressable onPress={onToggle} disabled={isPending} hitSlop={8}>
-      <Text style={{ fontSize: 24 }}>{favoriteId ? '❤️' : '🤍'}</Text>
+    <Pressable
+      onPress={onToggle}
+      disabled={isPending}
+      hitSlop={8}
+      style={
+        props.boxed
+          ? { width: 48, height: 48, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceAlt }
+          : undefined
+      }
+    >
+      <Icon name={favoriteId ? 'bookmark' : 'bookmark-outline'} size={22} color={favoriteId ? colors.primary : colors.text} />
     </Pressable>
   );
 }

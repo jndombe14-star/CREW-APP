@@ -30,9 +30,19 @@ function targetRoute(notification: Notification): string | null {
       return '/bookings';
     case 'application_received':
     case 'application_status_changed':
-      return `/collaborations/${notification.related_id}`;
+    case 'collab_completed':
+    case 'spot_new_need':
+      return `/project/${notification.related_id}`;
     case 'new_message':
       return `/chat/${notification.related_id}`;
+    case 'quote_requested':
+    case 'quote_sent':
+    case 'quote_status_changed':
+      return '/quotes';
+    case 'verification_reviewed':
+      return '/settings/capabilities';
+    case 'challenge_reviewed':
+      return '/challenges';
     default:
       return null;
   }

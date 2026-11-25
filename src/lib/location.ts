@@ -7,6 +7,51 @@ export type DeviceLocation = {
   city: string | null;
 };
 
+const TOMTOM_KEY = process.env.EXPO_PUBLIC_TOMTOM_API_KEY;
+
+// TomTom's geocoder works on every platform (expo-location's geocoding is not available on
+// web) and uses the same free key as the map.
+async function tomtomGeocode(query: string): Promise<GeocodedAddress | null> {
+  if (!TOMTOM_KEY) return null;
+  try {
+    const res = await fetch(
+      `https://api.tomtom.com/search/2/geocode/${encodeURIComponent(query)}.json?key=${TOMTOM_KEY}&limit=1&language=fr-FR`
+    );
+    const json = await res.json();
+    const hit = json?.results?.[0];
+    if (!hit) return null;
+    return {
+      latitude: hit.position.lat,
+      longitude: hit.position.lon,
+      formattedAddress: hit.address?.freeformAddress ?? query,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function reverseCity(latitude: number, longitude: number): Promise<string | null> {
+  if (TOMTOM_KEY) {
+    try {
+      const res = await fetch(
+        `https://api.tomtom.com/search/2/reverseGeocode/${latitude},${longitude}.json?key=${TOMTOM_KEY}&language=fr-FR`
+      );
+      const json = await res.json();
+      const address = json?.addresses?.[0]?.address;
+      const city = address?.municipalitySubdivision || address?.municipality;
+      if (city) return city;
+    } catch {
+      // fall through to the OS geocoder
+    }
+  }
+  try {
+    const [place] = await Location.reverseGeocodeAsync({ latitude, longitude });
+    return place?.city ?? place?.subregion ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export async function getCurrentDeviceLocation(): Promise<DeviceLocation> {
   const { status } = await Location.requestForegroundPermissionsAsync();
   if (status !== 'granted') {
@@ -14,15 +59,10 @@ export async function getCurrentDeviceLocation(): Promise<DeviceLocation> {
   }
 
   const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
-  const [place] = await Location.reverseGeocodeAsync({
-    latitude: position.coords.latitude,
-    longitude: position.coords.longitude,
-  }).catch(() => [null]);
-
   return {
     latitude: position.coords.latitude,
     longitude: position.coords.longitude,
-    city: place?.city ?? place?.subregion ?? null,
+    city: await reverseCity(position.coords.latitude, position.coords.longitude),
   };
 }
 
@@ -39,7 +79,10 @@ export type GeocodedAddress = {
 // Real geocoding via the device's OS-level service (Apple Maps on iOS, Google on
 // Android) — no external API key needed, unlike the Google Places API.
 export async function geocodeAddress(address: string): Promise<GeocodedAddress | null> {
-  const results = await Location.geocodeAsync(address);
+  const viaTomTom = await tomtomGeocode(address);
+  if (viaTomTom) return viaTomTom;
+
+  const results = await Location.geocodeAsync(address).catch(() => []);
   if (results.length === 0) return null;
 
   const { latitude, longitude } = results[0];

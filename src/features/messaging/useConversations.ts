@@ -1,28 +1,44 @@
-import { useQuery } from '@tanstack/react-query';
+import { useEffect } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
 import { useAuthStore } from '@/store/authStore';
+import type { ConversationRow } from '@/lib/database.types';
 
-export type ConversationPreview = {
-  conversation_id: string;
-  other_profile_id: string;
-  other_full_name: string;
-  other_username: string;
-  other_avatar_url: string | null;
-  last_message: string | null;
-  last_message_at: string | null;
-};
+export type ConversationPreview = ConversationRow;
 
 export function useConversations() {
   const userId = useAuthStore((s) => s.session?.user.id);
+  const qc = useQueryClient();
 
-  return useQuery({
+  const query = useQuery({
     queryKey: ['conversations', userId],
     enabled: !!userId,
     queryFn: async () => {
       const { data, error } = await supabase.rpc('list_conversations');
       if (error) throw error;
-      return (data ?? []) as ConversationPreview[];
+      return (data ?? []) as ConversationRow[];
     },
-    refetchInterval: 10_000,
+    refetchInterval: 20_000,
   });
+
+  // New messages (RLS only lets us see our own conversations) refresh the list live.
+  useEffect(() => {
+    if (!userId) return;
+    const channel = supabase
+      .channel(`inbox:${userId}`)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, () => {
+        qc.invalidateQueries({ queryKey: ['conversations', userId] });
+      })
+      .subscribe();
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [userId, qc]);
+
+  return query;
+}
+
+export function useUnreadMessagesCount() {
+  const { data } = useConversations();
+  return (data ?? []).reduce((sum, c) => sum + (c.unread_count ?? 0), 0);
 }
