@@ -4,6 +4,14 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
+import {
+  PlusJakartaSans_400Regular,
+  PlusJakartaSans_500Medium,
+  PlusJakartaSans_600SemiBold,
+  PlusJakartaSans_700Bold,
+  PlusJakartaSans_800ExtraBold,
+  useFonts,
+} from '@expo-google-fonts/plus-jakarta-sans';
 import { AppErrorBoundary } from '@/components/AppErrorBoundary';
 import { queryClient } from '@/lib/queryClient';
 import { syncPushToken } from '@/lib/notifications';
@@ -18,7 +26,14 @@ import { useTheme } from '@/theme/useTheme';
 // — session/profile changes just flip which branch is active, no redirect race possible.
 function AppNavigator() {
   const { session, profile, isInitializing } = useAuthStore();
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
+  const [fontsLoaded, fontError] = useFonts({
+    PlusJakartaSans_400Regular,
+    PlusJakartaSans_500Medium,
+    PlusJakartaSans_600SemiBold,
+    PlusJakartaSans_700Bold,
+    PlusJakartaSans_800ExtraBold,
+  });
 
   useEffect(() => {
     initAuthListener();
@@ -30,7 +45,7 @@ function AppNavigator() {
     }
   }, [session?.user.id]);
 
-  if (isInitializing) {
+  if (isInitializing || (!fontsLoaded && !fontError)) {
     return (
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background }}>
         <ActivityIndicator color={colors.primary} />
@@ -46,6 +61,7 @@ function AppNavigator() {
         headerShown: false,
         headerStyle: { backgroundColor: colors.background },
         headerTintColor: colors.text,
+        headerTitleStyle: { fontFamily: fonts.bold, fontSize: 17 },
         headerShadowVisible: false,
         headerBackButtonDisplayMode: 'minimal',
       }}
