@@ -289,6 +289,12 @@ export type Report = {
   reported_profile_id: string;
   reason: string;
   details: string | null;
+  category: string | null;
+  collaboration_id: string | null;
+  evidence_paths: string[];
+  status: 'pending' | 'reviewing' | 'resolved' | 'dismissed';
+  ref_code: string;
+  resolution_note: string | null;
   created_at: string;
 };
 

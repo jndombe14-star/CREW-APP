@@ -12,6 +12,32 @@ reviews. See "What's not built yet" below for what's intentionally left out and 
 - **Backend**: Supabase (Postgres + PostGIS + Auth + Realtime)
 - **State**: Zustand (client state) + TanStack Query (server state)
 
+## V2 — refonte d'après le design Stitch
+
+L'interface a été reconstruite d'après l'export Stitch (`design/DESIGN.md` = système de design : corail `#b61b00`,
+indigo `#4648d4`, Plus Jakarta Sans). Navigation : **Découvrir · Carte · Projets · Messages · Profil**.
+
+**Migrations à appliquer (dans l'ordre) : `0026` → `0033`** dans `supabase/migrations/` (SQL Editor de Supabase, ou
+l'API Management). `0026` doit être exécutée seule (ajout d'une valeur d'enum). `0032` supprime les anciennes
+fonctions `nearby_*` (qui exposaient des positions exactes) : à lancer une fois l'app mise à jour.
+
+Ce qui existe réellement :
+- Auth : connexion, inscription (pseudo unique vérifié en direct, règles de mot de passe), code e-mail à 6 chiffres
+  (si la confirmation e-mail est activée), mot de passe oublié par code, CGU/charte.
+- Découvrir : recherche, modes Entraide / Visibilité / Presta PRO, « dispos maintenant » (avec expiration),
+  besoins ouverts, spots, niveau XP. Carte TomTom : créateurs, pros et spots, positions **floutées** côté serveur.
+- Projets : publication en 5 étapes (brouillon auto), candidatures (rôle, matériel, réalisations), équipe, logistique
+  (adresse exacte visible seulement par l'équipe), discussion de groupe, validation de fin de tournage (+50 XP),
+  avis, ajout au portfolio avec co-crédits.
+- Spots (partage, avis, alertes), Défis & Academy (XP/badges attribués côté serveur), devis PRO, vérification
+  Super Créateur / PRO (SIRET contrôlé, revue par un admin), signalements, paramètres de sécurité (floutage, mode
+  fantôme, export RGPD, suppression), administration.
+- Sécurité : `is_admin`, `xp` et `verification_level` ne sont plus modifiables par le client (ancienne faille corrigée).
+
+Pas encore branché (volontairement, jamais simulé) : connexion Apple/Google, connexion OAuth Instagram/TikTok
+(les comptes sont des liens manuels, « Certifié » seulement après revue admin), 2FA, paiements, notifications push
+reçues sur appareil (nécessite un projet EAS).
+
 ## Setup
 
 1. Create a Supabase project at [supabase.com](https://supabase.com).

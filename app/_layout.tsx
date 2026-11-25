@@ -13,6 +13,7 @@ import {
   useFonts,
 } from '@expo-google-fonts/plus-jakarta-sans';
 import { AppErrorBoundary } from '@/components/AppErrorBoundary';
+import { OfflineBanner } from '@/components/OfflineBanner';
 import { queryClient } from '@/lib/queryClient';
 import { syncPushToken } from '@/lib/notifications';
 import { initAuthListener, useAuthStore } from '@/store/authStore';
@@ -117,6 +118,7 @@ export default function RootLayout() {
       <QueryClientProvider client={queryClient}>
         <SafeAreaProvider>
           <StatusBar style="auto" />
+          <OfflineBanner />
           <AppNavigator />
         </SafeAreaProvider>
       </QueryClientProvider>

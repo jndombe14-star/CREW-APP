@@ -6,6 +6,8 @@ import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { Input } from '@/components/Input';
 import { PortfolioThumbnail } from '@/components/PortfolioThumbnail';
+import { TagInput } from '@/components/TagInput';
+import { Toggle } from '@/components/Toggle';
 import { Screen } from '@/components/Screen';
 import { useCategories } from '@/features/onboarding/useCategories';
 import { useOwnProProfile } from '@/features/home/useOwnProProfile';
@@ -36,18 +38,29 @@ export default function EditProProfile() {
 
   const [headline, setHeadline] = useState('');
   const [categoryId, setCategoryId] = useState<string | null>(null);
+  const [serviceArea, setServiceArea] = useState('');
+  const [equipment, setEquipment] = useState<string[]>([]);
+  const [travels, setTravels] = useState(false);
+  const [insurance, setInsurance] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   const [newServiceTitle, setNewServiceTitle] = useState('');
   const [newServicePrice, setNewServicePrice] = useState('');
   const [newServiceUnit, setNewServiceUnit] = useState<PriceUnit>('hour');
+  const [newServiceTags, setNewServiceTags] = useState<string[]>([]);
+  const [newServiceInclusions, setNewServiceInclusions] = useState<string[]>([]);
+  const [newServiceDelivery, setNewServiceDelivery] = useState('');
   const [addingService, setAddingService] = useState(false);
 
   useEffect(() => {
     if (proProfile) {
       setHeadline(proProfile.headline);
       setCategoryId(proProfile.primary_category_id);
+      setServiceArea(proProfile.service_area ?? '');
+      setEquipment(proProfile.equipment ?? []);
+      setTravels(proProfile.travels);
+      setInsurance(proProfile.insurance_declared);
     }
   }, [proProfile?.id]);
 
@@ -65,7 +78,7 @@ export default function EditProProfile() {
     if (proProfile) {
       const { error: updateError } = await supabase
         .from('professional_profiles')
-        .update({ headline: headline.trim(), primary_category_id: categoryId })
+        .update({ headline: headline.trim(), primary_category_id: categoryId, service_area: serviceArea.trim() || null, equipment, travels, insurance_declared: insurance })
         .eq('id', proProfile.id);
       setSaving(false);
       if (updateError) {
@@ -75,7 +88,7 @@ export default function EditProProfile() {
     } else {
       const { error: insertError } = await supabase
         .from('professional_profiles')
-        .insert({ profile_id: userId, headline: headline.trim(), primary_category_id: categoryId });
+        .insert({ profile_id: userId, headline: headline.trim(), primary_category_id: categoryId, service_area: serviceArea.trim() || null, equipment, travels, insurance_declared: insurance });
       const { error: modeError } = await supabase
         .from('profiles')
         .update({ is_pro_mode: true })
@@ -100,6 +113,9 @@ export default function EditProProfile() {
       title: newServiceTitle.trim(),
       price_amount: newServicePrice ? Number(newServicePrice) : null,
       price_unit: newServiceUnit,
+      tags: newServiceTags,
+      inclusions: newServiceInclusions,
+      delivery_note: newServiceDelivery.trim() || null,
     });
     setAddingService(false);
     if (serviceError) {
@@ -108,6 +124,9 @@ export default function EditProProfile() {
     }
     setNewServiceTitle('');
     setNewServicePrice('');
+    setNewServiceTags([]);
+    setNewServiceInclusions([]);
+    setNewServiceDelivery('');
     await refetch();
   };
 
@@ -119,6 +138,16 @@ export default function EditProProfile() {
   return (
     <Screen scroll>
       <Input label="Titre (ex: Vidéaste à Marseille)" value={headline} onChangeText={setHeadline} />
+      <Input label="Zone d'intervention" icon="location-outline" value={serviceArea} onChangeText={setServiceArea} />
+      <TagInput label="Matériel répertorié" placeholder="Ex : Sony FX3, DJI Ronin RS3" tags={equipment} onChange={setEquipment} />
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Text style={[typography.body, { color: colors.text }]}>Déplacements possibles</Text>
+        <Toggle value={travels} onValueChange={setTravels} />
+      </View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Text style={[typography.body, { color: colors.text, flex: 1 }]}>J'ai une assurance RC professionnelle (déclaratif)</Text>
+        <Toggle value={insurance} onValueChange={setInsurance} />
+      </View>
 
       <View style={{ gap: spacing.sm }}>
         <Text style={[typography.label, { color: colors.textMuted }]}>Catégorie principale</Text>
@@ -164,6 +193,9 @@ export default function EditProProfile() {
             <Text style={[typography.label, { color: colors.textMuted }]}>Ajouter un service</Text>
             <Input label="Titre" value={newServiceTitle} onChangeText={setNewServiceTitle} />
             <Input label="Prix (€)" keyboardType="numeric" value={newServicePrice} onChangeText={setNewServicePrice} />
+            <TagInput label="Étiquettes (format, livraison…)" placeholder="Ex : Livraison 24 h" tags={newServiceTags} onChange={setNewServiceTags} />
+            <TagInput label="Ce qui est inclus" placeholder="Ex : Cession de droits réseaux sociaux" tags={newServiceInclusions} onChange={setNewServiceInclusions} />
+            <Input label="Délai de livraison" placeholder="Ex : sous 48 h" value={newServiceDelivery} onChangeText={setNewServiceDelivery} />
             <ScrollView horizontal showsHorizontalScrollIndicator={false}>
               <View style={{ flexDirection: 'row', gap: spacing.sm }}>
                 {PRICE_UNITS.map((unit) => (

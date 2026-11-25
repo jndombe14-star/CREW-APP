@@ -42,3 +42,36 @@ export function usePlatformStats() {
     },
   });
 }
+
+export function usePendingVerifications() {
+  return useQuery({
+    queryKey: ['admin-verifications'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('verification_requests')
+        .select('*, profiles(full_name, username)')
+        .eq('status', 'pending')
+        .order('created_at');
+      if (error) throw error;
+      return (data ?? []) as unknown as (import('@/lib/database.types').VerificationRequest & { profiles: { full_name: string; username: string } | null })[];
+    },
+  });
+}
+
+export function useSubmittedChallengeEntries() {
+  return useQuery({
+    queryKey: ['admin-challenge-entries'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('challenge_entries')
+        .select('*, challenges(title, reward_xp), profiles!challenge_entries_profile_id_fkey(full_name, username)')
+        .eq('status', 'submitted')
+        .order('updated_at');
+      if (error) throw error;
+      return (data ?? []) as unknown as (import('@/lib/database.types').ChallengeEntry & {
+        challenges: { title: string; reward_xp: number } | null;
+        profiles: { full_name: string; username: string } | null;
+      })[];
+    },
+  });
+}
