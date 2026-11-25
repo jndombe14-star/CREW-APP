@@ -244,7 +244,7 @@ begin
         pp.headline as hl, p.bio as bi,
         array_remove(array[(select c.slug from categories c where c.id = pp.primary_category_id)], null) as tg,
         pp.equipment as eq, p.verification_level as vl, p.xp as xpv,
-        pr.avg_rating as rt, pr.review_count as rc,
+        pr.avg_rating as rt, pr.review_count::int as rc,
         (select min(s.price_amount) from services s where s.professional_profile_id = pp.id and s.price_unit <> 'negotiable') as pf,
         (select count(*) from services s where s.professional_profile_id = pp.id)::int as sc,
         pp.is_available as flag, pp.available_until as until,
@@ -282,7 +282,7 @@ begin
         p.id as pid, cp.id as sid, p.full_name as fn, p.username as un, p.avatar_url as av, p.city as ct,
         coalesce(cp.status_message, left(p.bio, 120)) as hl, p.bio as bi,
         cp.interests as tg, cp.equipment as eq, cp.experience_level as ex, cp.accepts as ac,
-        p.verification_level as vl, p.xp as xpv, pr.avg_rating as rt, pr.review_count as rc,
+        p.verification_level as vl, p.xp as xpv, pr.avg_rating as rt, pr.review_count::int as rc,
         cp.is_available as flag, cp.available_until as until,
         (
           exists (select 1 from collaborations c where c.creator_id = p.id and c.status = 'matched' and c.scheduled_date >= current_date)

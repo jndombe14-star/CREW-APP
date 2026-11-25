@@ -44,7 +44,7 @@ export default function SpotDetail() {
     queryFn: async () => {
       const { data, error: qError } = await supabase
         .from('collaborations')
-        .select('*, profiles(id, full_name, username, avatar_url, verification_level)')
+        .select('*, profiles!collaborations_creator_id_fkey(id, full_name, username, avatar_url, verification_level)')
         .eq('spot_id', id as string)
         .eq('status', 'open')
         .order('published_at', { ascending: false });

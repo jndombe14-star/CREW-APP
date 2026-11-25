@@ -15,7 +15,7 @@ export function useOpenProjects(opts: { lat?: number | null; lng?: number | null
     queryFn: async () => {
       let q = supabase
         .from('collaborations')
-        .select('*, profiles(id, full_name, username, avatar_url, verification_level)')
+        .select('*, profiles!collaborations_creator_id_fkey(id, full_name, username, avatar_url, verification_level)')
         .eq('status', 'open')
         .order('published_at', { ascending: false })
         .limit(60);

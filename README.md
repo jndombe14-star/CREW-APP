@@ -34,6 +34,12 @@ Ce qui existe réellement :
   fantôme, export RGPD, suppression), administration.
 - Sécurité : `is_admin`, `xp` et `verification_level` ne sont plus modifiables par le client (ancienne faille corrigée).
 
+**Carte sans clé TomTom** : sans `EXPO_PUBLIC_TOMTOM_API_KEY`, la carte utilise Leaflet + tuiles OpenStreetMap et le géocodage
+passe par Nominatim (usage léger uniquement : pour un vrai lancement, renseigne la clé TomTom ou un autre fournisseur).
+
+**Développer sans Supabase cloud** : `local-dev/` monte une base locale avec les vraies migrations + API + auth + tests
+(voir `local-dev/README.md`).
+
 Pas encore branché (volontairement, jamais simulé) : connexion Apple/Google, connexion OAuth Instagram/TikTok
 (les comptes sont des liens manuels, « Certifié » seulement après revue admin), 2FA, paiements, notifications push
 reçues sur appareil (nécessite un projet EAS).

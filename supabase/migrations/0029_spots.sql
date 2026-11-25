@@ -53,7 +53,10 @@ create table spot_reviews (
 );
 alter table spot_reviews enable row level security;
 create policy "spot reviews are public" on spot_reviews for select using (true);
-create policy "members review spots" on spot_reviews for insert with check (reviewer_id = auth.uid());
+-- One cannot rate the spot one shared (it would inflate its own rating).
+create policy "members review spots" on spot_reviews for insert
+  with check (reviewer_id = auth.uid()
+    and not exists (select 1 from spots s where s.id = spot_id and s.created_by = auth.uid()));
 create policy "members edit their review" on spot_reviews for update using (reviewer_id = auth.uid()) with check (reviewer_id = auth.uid());
 
 create or replace function refresh_spot_rating()

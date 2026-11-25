@@ -7,6 +7,8 @@ type AuthState = {
   session: Session | null;
   profile: Profile | null;
   isInitializing: boolean;
+  /** False between "session known" and "profile fetched": guards must not decide on a half-loaded user. */
+  profileReady: boolean;
   setSession: (session: Session | null) => void;
   setProfile: (profile: Profile | null) => void;
   refreshProfile: () => Promise<void>;
@@ -17,15 +19,16 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   session: null,
   profile: null,
   isInitializing: true,
+  profileReady: false,
 
-  setSession: (session) => set({ session, isInitializing: false }),
+  setSession: (session) => set({ session, isInitializing: false, profileReady: session ? get().profileReady : false }),
 
   setProfile: (profile) => set({ profile }),
 
   refreshProfile: async () => {
     const userId = get().session?.user.id;
     if (!userId) {
-      set({ profile: null });
+      set({ profile: null, profileReady: false });
       return;
     }
     const { data, error } = await supabase.from('profiles').select('*').eq('id', userId).maybeSingle();
@@ -36,16 +39,18 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       // holding a session it can never successfully use.
       if (/jwt|expired|invalid/i.test(error.message)) {
         await supabase.auth.signOut();
-        set({ session: null, profile: null });
+        set({ session: null, profile: null, profileReady: false });
+        return;
       }
+      set({ profileReady: true });
       return;
     }
-    set({ profile: data });
+    set({ profile: data, profileReady: true });
   },
 
   signOut: async () => {
     await supabase.auth.signOut();
-    set({ session: null, profile: null });
+    set({ session: null, profile: null, profileReady: false });
   },
 }));
 
@@ -92,7 +97,7 @@ export function initAuthListener() {
       recentEventTimestamps = [];
       lastAccessToken = null;
       supabase.auth.signOut();
-      useAuthStore.setState({ session: null, profile: null, isInitializing: false });
+      useAuthStore.setState({ session: null, profile: null, isInitializing: false, profileReady: false });
       return;
     }
     applySession(session);

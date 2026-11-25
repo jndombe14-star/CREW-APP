@@ -26,7 +26,7 @@ import { useTheme } from '@/theme/useTheme';
 // guards, every screen is always declared and Expo Router itself decides what's reachable
 // — session/profile changes just flip which branch is active, no redirect race possible.
 function AppNavigator() {
-  const { session, profile, isInitializing } = useAuthStore();
+  const { session, profile, isInitializing, profileReady } = useAuthStore();
   const { colors, fonts } = useTheme();
   const [fontsLoaded, fontError] = useFonts({
     PlusJakartaSans_400Regular,
@@ -46,7 +46,9 @@ function AppNavigator() {
     }
   }, [session?.user.id]);
 
-  if (isInitializing || (!fontsLoaded && !fontError)) {
+  // Wait for the profile too: deciding on a session whose profile hasn't arrived yet would bounce
+  // every deep link / reload to onboarding or Découvrir.
+  if (isInitializing || (session && !profileReady) || (!fontsLoaded && !fontError)) {
     return (
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background }}>
         <ActivityIndicator color={colors.primary} />
@@ -67,6 +69,10 @@ function AppNavigator() {
         headerBackButtonDisplayMode: 'minimal',
       }}
     >
+      {/* "index" must be declared first: when a guard blocks the current route (session expired,
+          account deleted…), Expo Router falls back to the first declared screen. It used to be
+          "legal", which stranded signed-out users on the terms page. "/" re-routes by auth state. */}
+      <Stack.Screen name="index" />
       <Stack.Screen name="legal" />
 
       <Stack.Protected guard={!session}>

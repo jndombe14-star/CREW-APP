@@ -76,6 +76,18 @@ function tomorrow(): Date {
 const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const hm = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 
+// The public project card only carries a neighbourhood-level place: city label + coordinates rounded to
+// ~1 km. The exact meeting point is set later in "Logistique" and shown to the confirmed team only.
+function publicPlaceLabel(address: string): string {
+  const parts = address.split(',').map((x) => x.trim()).filter(Boolean);
+  if (parts.length < 2) return address.trim();
+  // From the end: skip country-ish and bare-postcode segments, keep the first real place name.
+  const skip = /^(france( métropolitaine)?|\d{4,5})$/i;
+  const city = [...parts].reverse().find((p) => !skip.test(p));
+  return (city ?? parts[0]).replace(/^\d{4,5}\s+/, '');
+}
+const coarse = (n: number | null) => (n == null ? null : Math.round(n * 100) / 100);
+
 export default function NewProject() {
   const { colors, spacing, radius, typography } = useTheme();
   const router = useRouter();
@@ -180,9 +192,9 @@ export default function NewProject() {
       light_slot: d.light,
       duration_minutes: d.duration,
       session_format: d.session,
-      location: d.place.address || null,
-      latitude: d.place.latitude,
-      longitude: d.place.longitude,
+      location: d.place.address ? publicPlaceLabel(d.place.address) : null,
+      latitude: d.spotId ? d.place.latitude : coarse(d.place.latitude),
+      longitude: d.spotId ? d.place.longitude : coarse(d.place.longitude),
       spot_id: d.spotId,
       collaboration_type: d.type,
       budget_amount: d.type === 'paid' && d.budget ? Number(d.budget) : null,
@@ -269,7 +281,7 @@ export default function NewProject() {
       <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
         <Icon name={icon} size={20} color={colors.primary} />
       </View>
-      <View>
+      <View style={{ flex: 1 }}>
         <Text style={[typography.micro, { color: colors.secondary }]}>{overline}</Text>
         <Text style={[typography.title, { color: colors.text }]}>{title}</Text>
       </View>
@@ -467,7 +479,7 @@ export default function NewProject() {
             <Text style={[typography.title, { color: colors.text }]}>{d.title}</Text>
             {d.cover ? <Image source={{ uri: d.cover }} style={{ width: '100%', height: 150, borderRadius: radius.md }} /> : null}
             {d.description ? <Text style={[typography.body, { color: colors.textMuted }]}>{d.description}</Text> : null}
-            <Row icon="calendar-outline" label="DATE & LIEU" value={`${formatWhen(ymd(d.date), d.time ? hm(d.time) : null)}${d.place.address ? ` · ${d.place.address}` : ''}`} />
+            <Row icon="calendar-outline" label="DATE & LIEU" value={`${formatWhen(ymd(d.date), d.time ? hm(d.time) : null)}${d.place.address ? ` · ${publicPlaceLabel(d.place.address)}` : ''}`} />
             <Row icon="people-outline" label="ÉQUIPE CIBLÉE" value={`${d.teamSize} créateur${d.teamSize > 1 ? 's' : ''} : ${d.roles.join(', ')}`} />
             {d.gearNotes || d.gearTags.length ? <Row icon="videocam-outline" label="MATÉRIEL & CONDITIONS" value={[d.gearNotes, ...d.gearTags].filter(Boolean).join(' · ')} /> : null}
           </Card>

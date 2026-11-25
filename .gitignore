@@ -45,3 +45,9 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+local-dev/.build/
+local-dev/.storage/
+local-dev/.env.cloud.bak
+.env.local
+local-dev/*.log

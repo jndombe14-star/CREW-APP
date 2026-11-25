@@ -9,7 +9,7 @@ export function useFeed() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('portfolio_items')
-        .select('*, profiles(*)')
+        .select('*, profiles!portfolio_items_profile_id_fkey(*)')
         .eq('visibility', 'public')
         .order('created_at', { ascending: false })
         .limit(60);

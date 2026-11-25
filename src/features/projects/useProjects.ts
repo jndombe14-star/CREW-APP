@@ -24,7 +24,7 @@ export function useProject(id?: string) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('collaborations')
-        .select('*, profiles(*), spots(id, name, zone)')
+        .select('*, profiles!collaborations_creator_id_fkey(*), spots(id, name, zone)')
         .eq('id', id as string)
         .maybeSingle();
       if (error) throw error;
@@ -108,7 +108,7 @@ export function useMyProjects() {
           .order('created_at', { ascending: false }),
         supabase
           .from('applications')
-          .select('*, collaborations(*, profiles(id, full_name, avatar_url))')
+          .select('*, collaborations(*, profiles!collaborations_creator_id_fkey(id, full_name, avatar_url))')
           .eq('applicant_id', userId as string)
           .order('created_at', { ascending: false }),
       ]);

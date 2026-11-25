@@ -30,6 +30,44 @@ async function tomtomGeocode(query: string): Promise<GeocodedAddress | null> {
   }
 }
 
+// Key-less fallback (OpenStreetMap Nominatim) so place search and "use my position" still work without
+// a TomTom key, including on web. Public instance = light use only (1 req/s): swap for a paid
+// geocoder or set EXPO_PUBLIC_TOMTOM_API_KEY before a real launch.
+async function osmGeocode(query: string): Promise<GeocodedAddress | null> {
+  try {
+    const res = await fetch(
+      `https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=1&accept-language=fr&q=${encodeURIComponent(query)}`
+    );
+    const hit = (await res.json())?.[0];
+    if (!hit) return null;
+    // Compact "name, street, postcode city" instead of Nominatim's 9-level display_name.
+    const a = hit.address ?? {};
+    const street = [a.house_number, a.road].filter(Boolean).join(' ');
+    const city = a.city || a.town || a.village || a.municipality;
+    const parts = [
+      hit.name && hit.name !== a.road && hit.name !== street ? hit.name : null,
+      street || null,
+      [a.postcode, city].filter(Boolean).join(' ') || null,
+    ].filter(Boolean) as string[];
+    const formattedAddress = parts.length ? parts.join(', ') : String(hit.display_name ?? query).split(', ').slice(0, 3).join(', ');
+    return { latitude: Number(hit.lat), longitude: Number(hit.lon), formattedAddress };
+  } catch {
+    return null;
+  }
+}
+
+async function osmReverseCity(latitude: number, longitude: number): Promise<string | null> {
+  try {
+    const res = await fetch(
+      `https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=14&accept-language=fr&lat=${latitude}&lon=${longitude}`
+    );
+    const a = (await res.json())?.address;
+    return a?.suburb || a?.city || a?.town || a?.village || a?.municipality || null;
+  } catch {
+    return null;
+  }
+}
+
 export async function reverseCity(latitude: number, longitude: number): Promise<string | null> {
   if (TOMTOM_KEY) {
     try {
@@ -44,6 +82,8 @@ export async function reverseCity(latitude: number, longitude: number): Promise<
       // fall through to the OS geocoder
     }
   }
+  const viaOsm = await osmReverseCity(latitude, longitude);
+  if (viaOsm) return viaOsm;
   try {
     const [place] = await Location.reverseGeocodeAsync({ latitude, longitude });
     return place?.city ?? place?.subregion ?? null;
@@ -81,6 +121,8 @@ export type GeocodedAddress = {
 export async function geocodeAddress(address: string): Promise<GeocodedAddress | null> {
   const viaTomTom = await tomtomGeocode(address);
   if (viaTomTom) return viaTomTom;
+  const viaOsm = await osmGeocode(address);
+  if (viaOsm) return viaOsm;
 
   const results = await Location.geocodeAsync(address).catch(() => []);
   if (results.length === 0) return null;
