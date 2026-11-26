@@ -11,7 +11,7 @@ import { Input } from '@/components/Input';
 import { Screen } from '@/components/Screen';
 import { StepProgress } from '@/components/StepProgress';
 import { useCategories } from '@/features/onboarding/useCategories';
-import { geocodeAddress, getCurrentDeviceLocation, toGeographyPoint } from '@/lib/location';
+import { geocodeAddress, getCurrentDeviceLocation, ipLocation, toGeographyPoint } from '@/lib/location';
 import { supabase } from '@/lib/supabase';
 import { useAuthStore } from '@/store/authStore';
 import { useTheme } from '@/theme/useTheme';
@@ -53,12 +53,31 @@ export default function Onboarding() {
   const [instagram, setInstagram] = useState('');
   const [tiktok, setTiktok] = useState('');
   const [locating, setLocating] = useState(false);
+  // Where the city came from: an IP estimate offered on arrival, the GPS, or typed by the user.
+  const [cityFrom, setCityFrom] = useState<'ip' | 'gps' | null>(null);
   const [saving, setSaving] = useState<'now' | 'later' | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (profile?.username && !username) setUsername(profile.username);
   }, [profile?.username]);
+
+  // Propose the city right away (IP estimate, no permission needed) unless the user already typed one.
+  useEffect(() => {
+    let cancelled = false;
+    ipLocation().then((loc) => {
+      if (cancelled || !loc?.city) return;
+      setCity((cur) => {
+        if (cur) return cur;
+        setCoords({ latitude: loc.latitude, longitude: loc.longitude });
+        setCityFrom('ip');
+        return loc.city as string;
+      });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const toggle = <T extends string>(list: T[], set: (v: T[]) => void, v: T) => set(list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 
@@ -69,6 +88,7 @@ export default function Onboarding() {
       const loc = await getCurrentDeviceLocation();
       setCoords({ latitude: loc.latitude, longitude: loc.longitude });
       if (loc.city) setCity(loc.city);
+      setCityFrom('gps');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Position indisponible.');
     } finally {
@@ -191,13 +211,19 @@ export default function Onboarding() {
         icon="location-outline"
         placeholder="Paris 11e"
         value={city}
-        onChangeText={(v) => { setCity(v); setCoords(null); }}
+        onChangeText={(v) => { setCity(v); setCoords(null); setCityFrom(null); }}
         right={
           <Pressable onPress={useMyLocation} hitSlop={8}>
             {locating ? <ActivityIndicator color={colors.primary} /> : <Icon name="locate" size={22} color={colors.primary} />}
           </Pressable>
         }
-        hint="Ta position exacte n'est jamais affichée : elle est floutée sur la carte."
+        hint={
+          cityFrom === 'ip'
+            ? "📍 Estimée d'après ton adresse IP : corrige-la si besoin, ou touche ⌖ pour utiliser ta position GPS. Elle n'est jamais affichée précisément."
+            : cityFrom === 'gps'
+              ? '📍 Position GPS utilisée. Elle n\'est jamais affichée précisément : elle est floutée sur la carte.'
+              : "Ta position exacte n'est jamais affichée : elle est floutée sur la carte."
+        }
       />
 
       <View style={{ gap: spacing.sm }}>

@@ -21,7 +21,7 @@ const TERMS: Section[] = [
   { title: '3. Contenus', body: 'Tu restes propriétaire des contenus que tu publies et nous accordes le droit de les afficher dans l’application. Tu garantis disposer des droits nécessaires sur ces contenus.' },
   { title: '4. Collaborations et prestations', body: 'Les collaborations gratuites ou en échange de visibilité n’impliquent aucun paiement via CREW. Les projets rémunérés et les devis sont conclus directement entre les parties.' },
   { title: '5. Comportements interdits', body: 'Usurpation d’identité, contenus illégaux, harcèlement, démarchage abusif, travail dissimulé présenté comme de l’entraide. Voir la Charte de bienveillance.' },
-  { title: '6. Données personnelles', body: 'Nous traitons tes données pour faire fonctionner le service (profil, position floutée, messages). Tu peux exporter ou supprimer tes données depuis Paramètres > Sécurité & confidentialité.' },
+  { title: '6. Données personnelles', body: 'Nous traitons tes données pour faire fonctionner le service (profil, position floutée, messages). Pour te proposer ta zone, l’app peut estimer ta ville à partir de ton adresse IP via un service tiers (GeoJS) ; tu peux la corriger ou utiliser ton GPS. Tu peux exporter ou supprimer tes données depuis Paramètres > Sécurité & confidentialité.' },
   { title: '7. Modération', body: 'CREW peut restreindre ou suspendre un compte en cas de manquement aux présentes conditions ou à la Charte.' },
 ];
 

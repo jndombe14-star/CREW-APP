@@ -111,6 +111,43 @@ export async function reverseCity(latitude: number, longitude: number): Promise<
   }
 }
 
+export type ApproxLocation = { latitude: number; longitude: number; city: string | null };
+
+let ipCache: ApproxLocation | null | undefined;
+
+async function fetchJson(url: string, ms = 4000): Promise<Record<string, unknown> | null> {
+  const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), ms) : null;
+  try {
+    const res = await fetch(url, ctrl ? { signal: ctrl.signal } : undefined);
+    return res.ok ? ((await res.json()) as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+// City-level estimate from the public IP (no permission, no API key; works on phone, tablet and PC).
+// It tells a third-party service (GeoJS, fallback ipwho.is) the user's IP, so callers must present
+// the result as an estimate the user can change; it is cached for the session. VPNs give a wrong city.
+export async function ipLocation(): Promise<ApproxLocation | null> {
+  if (ipCache !== undefined) return ipCache;
+  const num = (v: unknown) => (typeof v === 'string' || typeof v === 'number' ? Number(v) : NaN);
+  const geojs = await fetchJson('https://get.geojs.io/v1/ip/geo.json');
+  let loc: ApproxLocation | null = null;
+  if (geojs && Number.isFinite(num(geojs.latitude)) && Number.isFinite(num(geojs.longitude))) {
+    loc = { latitude: num(geojs.latitude), longitude: num(geojs.longitude), city: typeof geojs.city === 'string' && geojs.city ? geojs.city : null };
+  } else {
+    const who = await fetchJson('https://ipwho.is/');
+    if (who && who.success !== false && Number.isFinite(num(who.latitude)) && Number.isFinite(num(who.longitude))) {
+      loc = { latitude: num(who.latitude), longitude: num(who.longitude), city: typeof who.city === 'string' && who.city ? who.city : null };
+    }
+  }
+  ipCache = loc;
+  return loc;
+}
+
 export async function getCurrentDeviceLocation(): Promise<DeviceLocation> {
   const { status } = await Location.requestForegroundPermissionsAsync();
   if (status !== 'granted') {

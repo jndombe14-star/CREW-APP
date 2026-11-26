@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
-import { getCurrentDeviceLocation, geocodeAddress } from '@/lib/location';
+import { getCurrentDeviceLocation, geocodeAddress, ipLocation } from '@/lib/location';
 import { useAuthStore } from '@/store/authStore';
 
 // The "zone active" shown in Découvrir/Carte: the device position when allowed, otherwise
@@ -48,6 +48,12 @@ export const useZoneStore = create<ZoneState>((set, get) => ({
       // No device position and nothing saved: fall back to the city of the profile so a zone is always active.
       const city = useAuthStore.getState().profile?.city;
       if (city && (await get().setManual(city))) return;
+      // Last resort: a city-level estimate from the IP so the map is never empty (phone, tablet or PC).
+      const approx = await ipLocation();
+      if (approx) {
+        set({ zone: { latitude: approx.latitude, longitude: approx.longitude, label: approx.city ?? 'Ma région', source: 'manual' }, status: 'ready', error: null });
+        return;
+      }
       set({ status: 'denied', error: message });
     }
   },
@@ -62,6 +68,11 @@ export const useZoneStore = create<ZoneState>((set, get) => ({
         error: null,
       });
     } catch (e) {
+      const approx = get().zone ? null : await ipLocation();
+      if (approx) {
+        set({ zone: { latitude: approx.latitude, longitude: approx.longitude, label: approx.city ?? 'Ma région', source: 'manual' }, status: 'ready', error: null });
+        return;
+      }
       set({ status: get().zone ? 'ready' : 'denied', error: e instanceof Error ? e.message : 'Position indisponible.' });
     }
   },
