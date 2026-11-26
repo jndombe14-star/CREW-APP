@@ -181,3 +181,29 @@ $$;
 drop trigger if exists portfolio_credits_enforce_rules on portfolio_credits;
 create trigger portfolio_credits_enforce_rules before insert or update on portfolio_credits
   for each row execute function enforce_portfolio_credit_rules();
+
+-- ---------------------------------------------------------------- 5. near-real-time position
+-- While a profile is "available now", the app sends its position every ~30 s. The server throttles
+-- (15 s), validates, and only ever exposes the grid-snapped + offset point (see blurred_point).
+create or replace function update_my_position(p_lat double precision, p_lng double precision)
+returns timestamptz
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare last timestamptz;
+begin
+  if auth.uid() is null then raise exception 'not_authenticated'; end if;
+  if p_lat is null or p_lng is null or p_lat not between -90 and 90 or p_lng not between -180 and 180 then
+    raise exception 'invalid_position';
+  end if;
+  select location_updated_at into last from profiles where id = auth.uid();
+  if last is not null and last > now() - interval '15 seconds' then return last; end if;
+  update profiles
+     set location = st_setsrid(st_makepoint(p_lng, p_lat), 4326)::geography, location_updated_at = now()
+   where id = auth.uid();
+  return now();
+end;
+$$;
+revoke all on function update_my_position(double precision, double precision) from public, anon;
+grant execute on function update_my_position(double precision, double precision) to authenticated;

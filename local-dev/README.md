@@ -24,7 +24,7 @@ OpenStreetMap, le géocodage sur Nominatim). Supprime `.env.local` pour revenir 
 ## Tests
 
 ```bash
-./local-dev/e2e.sh                # reset + seed + 114 vérifications API (cycle projet, RLS, XP, devis, vérification, RGPD…)
+./local-dev/e2e.sh                # reset + seed + 140 vérifications API (cycle projet, RLS, XP, devis, vérification, RGPD…)
 TOK_FILE=… node local-dev/check-selects.mjs   # exécute chaque .select() du code contre l'API (relations ambiguës, colonnes)
 ```
 

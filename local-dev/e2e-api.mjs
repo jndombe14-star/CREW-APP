@@ -317,6 +317,37 @@ await api(sana, 'PATCH', `social_accounts?id=eq.${acc?.id}`, { show_public: fals
 ok(((await api(karim, 'GET', `social_accounts?id=eq.${acc?.id}&select=id`)).data ?? []).length === 1, "l'admin voit même un compte masqué (pour la vérification)");
 ok(((await api(theo, 'GET', `social_accounts?id=eq.${acc?.id}&select=id`)).data ?? []).length === 0, 'un compte masqué reste invisible des autres');
 
+console.log('\n— Position quasi temps réel');
+const seenOf = async (viewer, username) => (await rpc(viewer, 'discover_people', { p_kind: 'collab', p_lat: 43.29, p_lng: 5.37, p_radius_km: 50 })).data?.find((p) => p.username === username);
+const T0 = { lat: 43.2961, lng: 5.3697 };
+r = await rpc(sana, 'update_my_position', { p_lat: T0.lat, p_lng: T0.lng });
+ok(r.status < 300 && r.data, 'Sana envoie sa position', JSON.stringify(r.data));
+let v = await seenOf(marc, 'sana_model');
+ok(v?.seen_at, 'Marc voit « position actualisée » pour Sana', JSON.stringify(v));
+ok(v && (v.latitude !== T0.lat || v.longitude !== T0.lng), 'la position publiée n\'est jamais la position réelle');
+const first = [v.latitude, v.longitude];
+r = await rpc(sana, 'update_my_position', { p_lat: 43.3300, p_lng: 5.4200 });
+ok(r.status < 300, 'second envoi immédiat accepté mais ignoré (limitation 15 s)');
+v = await seenOf(marc, 'sana_model');
+ok(v.latitude === first[0] && v.longitude === first[1], 'la limitation de fréquence empêche le suivi à la seconde');
+psql(`update profiles set location_updated_at = now() - interval '1 minute' where id = '${sana.id}'`);
+r = await rpc(sana, 'update_my_position', { p_lat: T0.lat + 0.0004, p_lng: T0.lng + 0.0004 });
+v = await seenOf(marc, 'sana_model');
+ok(v.latitude === first[0] && v.longitude === first[1], 'un déplacement de ~50 m ne change pas le repère affiché (même case de grille)');
+psql(`update profiles set location_updated_at = now() - interval '1 minute' where id = '${sana.id}'`);
+r = await rpc(sana, 'update_my_position', { p_lat: T0.lat + 0.03, p_lng: T0.lng + 0.03 });
+v = await seenOf(marc, 'sana_model');
+ok(Math.abs(v.latitude - first[0]) > 0.01, 'un déplacement de plusieurs km fait avancer le repère par paliers');
+r = await rpc(sana, 'update_my_position', { p_lat: 200, p_lng: 5 });
+ok(r.status >= 400, 'coordonnées invalides refusées');
+r = await rpc({ token: ANON }, 'update_my_position', { p_lat: 43, p_lng: 5 });
+ok(r.status >= 400, 'impossible sans être connecté');
+r = await api(marc, 'PATCH', `profiles?id=eq.${sana.id}`, { location_updated_at: new Date().toISOString() });
+ok(((await api(sana, 'GET', `profiles?id=eq.${sana.id}&select=location_updated_at`)).data[0].location_updated_at ?? '') !== '' , 'la fraîcheur de Sana reste en place');
+psql(`update profiles set ghost_until = now() + interval '1 hour' where id = '${sana.id}'`);
+ok(!(await seenOf(marc, 'sana_model')), 'en mode fantôme, Sana disparaît même si sa position est à jour');
+psql(`update profiles set ghost_until = null where id = '${sana.id}'`);
+
 console.log('\n— Stockage de fichiers');
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
 async function upload(u, bucket, path, data = png) {

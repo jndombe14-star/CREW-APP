@@ -35,6 +35,13 @@ Ce qui existe réellement :
   fantôme, export RGPD, suppression), administration.
 - Sécurité : `is_admin`, `xp` et `verification_level` ne sont plus modifiables par le client (ancienne faille corrigée).
 
+**Position quasi temps réel** : tant qu'un profil est « dispo maintenant » (app ouverte), sa position est envoyée toutes les
+~30 s (`update_my_position`, limitée à 1 envoi / 15 s côté base). Les autres ne voient jamais le vrai point : la position
+est d'abord arrondie au centre d'une case de grille (côté = 2 × le rayon de floutage), puis décalée d'un offset fixe. Le repère
+avance donc par paliers, sans tracer un trajet. La carte se rafraîchit toutes les 20 s ; « Position approximative · il y a
+2 min » est affiché sur la fiche. Mode fantôme et pause sont respectés. Pas de suivi en arrière-plan (nécessiterait une
+autorisation « toujours » et une justification store).
+
 **Carte sans clé TomTom** : sans `EXPO_PUBLIC_TOMTOM_API_KEY`, la carte utilise Leaflet + tuiles OpenStreetMap et le géocodage
 passe par Nominatim (usage léger uniquement : pour un vrai lancement, renseigne la clé TomTom ou un autre fournisseur).
 

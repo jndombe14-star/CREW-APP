@@ -3,7 +3,7 @@ import { MIcon } from '@/components/MIcon';
 import { FavoriteButton } from '@/components/FavoriteButton';
 import { Tag } from '@/components/st/Pill';
 import { useCategoryMap } from '@/features/onboarding/useCategories';
-import { formatDistance } from '@/lib/format';
+import { formatDistance, timeAgo } from '@/lib/format';
 import { useTheme } from '@/theme/useTheme';
 import type { DiscoverPerson } from '@/lib/database.types';
 
@@ -58,6 +58,13 @@ export function CreatorCard({ person, onOpen, onAction }: { person: DiscoverPers
           </View>
         ) : null}
       </View>
+
+      {person.is_available && person.seen_at ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: st.space['2xs'] }}>
+          <MIcon name="my_location" size={12} color={colors.outline} />
+          <Text style={[st.type.labelSm, { color: colors.outline, fontFamily: 'PlusJakartaSans_400Regular' }]}>Position approximative · {timeAgo(person.seen_at)}</Text>
+        </View>
+      ) : null}
 
       {person.headline ? (
         <View style={{ backgroundColor: colors.surfaceLow, borderRadius: st.radius.lg, padding: st.space.sm, flexDirection: 'row', alignItems: 'flex-start', gap: st.space.xs }}>

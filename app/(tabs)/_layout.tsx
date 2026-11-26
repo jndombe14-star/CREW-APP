@@ -2,6 +2,7 @@ import { Tabs } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MIcon } from '@/components/MIcon';
 import { StHeader } from '@/components/st/StHeader';
+import { useLivePosition } from '@/features/location/useLivePosition';
 import { useUnreadMessagesCount } from '@/features/messaging/useConversations';
 import { useTheme } from '@/theme/useTheme';
 
@@ -13,6 +14,7 @@ export default function TabsLayout() {
   const { colors, fonts } = useTheme();
   const insets = useSafeAreaInsets();
   const unread = useUnreadMessagesCount();
+  useLivePosition();
 
   return (
     <Tabs

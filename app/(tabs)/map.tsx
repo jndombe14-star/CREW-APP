@@ -61,8 +61,8 @@ export default function MapScreen() {
   const lat = zone?.latitude ?? null;
   const lng = zone?.longitude ?? null;
   const base = { lat, lng, radiusKm, limit: 80 };
-  const creators = useDiscover({ ...base, kind: 'collab' }, status !== 'loading', 30_000);
-  const pros = useDiscover({ ...base, kind: 'pro' }, status !== 'loading', 30_000);
+  const creators = useDiscover({ ...base, kind: 'collab' }, status !== 'loading', 20_000);
+  const pros = useDiscover({ ...base, kind: 'pro' }, status !== 'loading', 20_000);
   const spots = useNearbySpots(lat, lng, radiusKm);
 
   const allCreators = creators.data ?? [];

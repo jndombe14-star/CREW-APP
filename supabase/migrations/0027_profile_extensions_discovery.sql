@@ -3,6 +3,7 @@
 alter table profiles
   add column if not exists intents text[] not null default '{}',
   add column if not exists habitual_availability text[] not null default '{}',
+  add column if not exists location_updated_at timestamptz,
   add column if not exists alerts_opt_in boolean not null default true,
   add column if not exists verification_level text not null default 'none'
     check (verification_level in ('none', 'super_creator', 'pro')),
@@ -96,8 +97,11 @@ as $$
   select coalesce(flag, false) and (until is null or until > now());
 $$;
 
--- Deterministic "floutage": a fixed per-profile offset inside the chosen radius, so the
--- exact home/studio position is never exposed and repeated queries can't average it out.
+-- Deterministic "floutage" in two steps, so that a *moving* profile cannot be tracked:
+--   1. the real point is snapped to the centre of a grid cell (cell side = 2 x blur radius), so live
+--      movement only shows up as jumps from cell to cell, never as a continuous trace;
+--   2. a fixed per-profile offset inside the radius is added, so the cell centre itself is not
+--      published as-is and repeated queries can't average the position out.
 create or replace function blurred_point(p_id uuid, loc geography, blur_m integer)
 returns geometry
 language sql
@@ -106,12 +110,25 @@ as $$
   with r as (
     select
       (('x' || substr(md5(p_id::text), 1, 8))::bit(32)::bigint)::double precision / 4294967295.0 as u1,
-      (('x' || substr(md5(p_id::text), 9, 8))::bit(32)::bigint)::double precision / 4294967295.0 as u2
+      (('x' || substr(md5(p_id::text), 9, 8))::bit(32)::bigint)::double precision / 4294967295.0 as u2,
+      (2.0 * greatest(blur_m, 100)) / 111320.0 as cell_lat,
+      st_x(loc::geometry) as x0,
+      st_y(loc::geometry) as y0
+  ), c as (
+    select r.*,
+      (floor(y0 / cell_lat) + 0.5) * cell_lat as cy
+    from r
+  ), g as (
+    select c.*,
+      cell_lat / cos(radians(cy)) as cell_lng
+    from c
+  ), s as (
+    select g.*, (floor(x0 / cell_lng) + 0.5) * cell_lng as cx from g
   )
   select st_setsrid(st_makepoint(
-    st_x(loc::geometry) + (blur_m * (0.35 + 0.65 * u2) * sin(2 * pi() * u1)) / (111320.0 * cos(radians(st_y(loc::geometry)))),
-    st_y(loc::geometry) + (blur_m * (0.35 + 0.65 * u2) * cos(2 * pi() * u1)) / 111320.0
-  ), 4326) from r;
+    cx + (blur_m * (0.35 + 0.65 * u2) * sin(2 * pi() * u1)) / (111320.0 * cos(radians(cy))),
+    cy + (blur_m * (0.35 + 0.65 * u2) * cos(2 * pi() * u1)) / 111320.0
+  ), 4326) from s;
 $$;
 
 create table if not exists social_accounts (
@@ -223,7 +240,8 @@ returns table (
   distance_km double precision,
   latitude double precision,
   longitude double precision,
-  habitual text[]
+  habitual text[],
+  seen_at timestamptz
 )
 language plpgsql
 stable
@@ -253,6 +271,7 @@ begin
           select 1 from bookings b where b.professional_profile_id = pp.id and b.status = 'accepted' and b.requested_date >= current_date
         ) as upcoming,
         p.habitual_availability as hab,
+        p.location_updated_at as seen,
         case when p.location is not null then blurred_point(p.id, p.location, p.privacy_blur_m) end as bp
       from professional_profiles pp
       join profiles p on p.id = pp.profile_id
@@ -270,7 +289,8 @@ begin
       case when origin is not null and b.bp is not null then st_distance(b.bp::geography, origin) / 1000.0 end,
       case when b.bp is not null then st_y(b.bp) end,
       case when b.bp is not null then st_x(b.bp) end,
-      b.hab
+      b.hab,
+      b.seen
     from base b
     where (origin is null or (b.bp is not null and st_dwithin(b.bp::geography, origin, p_radius_km * 1000)))
       and (not p_only_available or is_available_now(b.flag, b.until))
@@ -295,6 +315,7 @@ begin
           )
         ) as upcoming,
         p.habitual_availability as hab,
+        p.location_updated_at as seen,
         case when p.location is not null then blurred_point(p.id, p.location, p.privacy_blur_m) end as bp
       from creator_profiles cp
       join profiles p on p.id = cp.profile_id
@@ -311,7 +332,8 @@ begin
       case when origin is not null and b.bp is not null then st_distance(b.bp::geography, origin) / 1000.0 end,
       case when b.bp is not null then st_y(b.bp) end,
       case when b.bp is not null then st_x(b.bp) end,
-      b.hab
+      b.hab,
+      b.seen
     from base b
     where (origin is null or (b.bp is not null and st_dwithin(b.bp::geography, origin, p_radius_km * 1000)))
       and (not p_only_available or is_available_now(b.flag, b.until))

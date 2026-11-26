@@ -6,6 +6,7 @@
 alter table profiles
   add column if not exists intents text[] not null default '{}',
   add column if not exists habitual_availability text[] not null default '{}',
+  add column if not exists location_updated_at timestamptz,
   add column if not exists alerts_opt_in boolean not null default true,
   add column if not exists verification_level text not null default 'none'
     check (verification_level in ('none', 'super_creator', 'pro')),
@@ -99,8 +100,11 @@ as $$
   select coalesce(flag, false) and (until is null or until > now());
 $$;
 
--- Deterministic "floutage": a fixed per-profile offset inside the chosen radius, so the
--- exact home/studio position is never exposed and repeated queries can't average it out.
+-- Deterministic "floutage" in two steps, so that a *moving* profile cannot be tracked:
+--   1. the real point is snapped to the centre of a grid cell (cell side = 2 x blur radius), so live
+--      movement only shows up as jumps from cell to cell, never as a continuous trace;
+--   2. a fixed per-profile offset inside the radius is added, so the cell centre itself is not
+--      published as-is and repeated queries can't average the position out.
 create or replace function blurred_point(p_id uuid, loc geography, blur_m integer)
 returns geometry
 language sql
@@ -109,12 +113,25 @@ as $$
   with r as (
     select
       (('x' || substr(md5(p_id::text), 1, 8))::bit(32)::bigint)::double precision / 4294967295.0 as u1,
-      (('x' || substr(md5(p_id::text), 9, 8))::bit(32)::bigint)::double precision / 4294967295.0 as u2
+      (('x' || substr(md5(p_id::text), 9, 8))::bit(32)::bigint)::double precision / 4294967295.0 as u2,
+      (2.0 * greatest(blur_m, 100)) / 111320.0 as cell_lat,
+      st_x(loc::geometry) as x0,
+      st_y(loc::geometry) as y0
+  ), c as (
+    select r.*,
+      (floor(y0 / cell_lat) + 0.5) * cell_lat as cy
+    from r
+  ), g as (
+    select c.*,
+      cell_lat / cos(radians(cy)) as cell_lng
+    from c
+  ), s as (
+    select g.*, (floor(x0 / cell_lng) + 0.5) * cell_lng as cx from g
   )
   select st_setsrid(st_makepoint(
-    st_x(loc::geometry) + (blur_m * (0.35 + 0.65 * u2) * sin(2 * pi() * u1)) / (111320.0 * cos(radians(st_y(loc::geometry)))),
-    st_y(loc::geometry) + (blur_m * (0.35 + 0.65 * u2) * cos(2 * pi() * u1)) / 111320.0
-  ), 4326) from r;
+    cx + (blur_m * (0.35 + 0.65 * u2) * sin(2 * pi() * u1)) / (111320.0 * cos(radians(cy))),
+    cy + (blur_m * (0.35 + 0.65 * u2) * cos(2 * pi() * u1)) / 111320.0
+  ), 4326) from s;
 $$;
 
 create table if not exists social_accounts (
@@ -225,7 +242,9 @@ returns table (
   has_upcoming_booking boolean,
   distance_km double precision,
   latitude double precision,
-  longitude double precision
+  longitude double precision,
+  habitual text[],
+  seen_at timestamptz
 )
 language plpgsql
 stable
@@ -254,6 +273,8 @@ begin
         exists (
           select 1 from bookings b where b.professional_profile_id = pp.id and b.status = 'accepted' and b.requested_date >= current_date
         ) as upcoming,
+        p.habitual_availability as hab,
+        p.location_updated_at as seen,
         case when p.location is not null then blurred_point(p.id, p.location, p.privacy_blur_m) end as bp
       from professional_profiles pp
       join profiles p on p.id = pp.profile_id
@@ -270,7 +291,9 @@ begin
       b.vl, b.xpv, b.rt, b.rc, b.pf, b.sc, is_available_now(b.flag, b.until), b.until, b.upcoming,
       case when origin is not null and b.bp is not null then st_distance(b.bp::geography, origin) / 1000.0 end,
       case when b.bp is not null then st_y(b.bp) end,
-      case when b.bp is not null then st_x(b.bp) end
+      case when b.bp is not null then st_x(b.bp) end,
+      b.hab,
+      b.seen
     from base b
     where (origin is null or (b.bp is not null and st_dwithin(b.bp::geography, origin, p_radius_km * 1000)))
       and (not p_only_available or is_available_now(b.flag, b.until))
@@ -294,6 +317,8 @@ begin
             where a.applicant_id = p.id and a.status = 'accepted' and c2.scheduled_date >= current_date
           )
         ) as upcoming,
+        p.habitual_availability as hab,
+        p.location_updated_at as seen,
         case when p.location is not null then blurred_point(p.id, p.location, p.privacy_blur_m) end as bp
       from creator_profiles cp
       join profiles p on p.id = cp.profile_id
@@ -309,7 +334,9 @@ begin
       b.vl, b.xpv, b.rt, b.rc, null::numeric, 0, is_available_now(b.flag, b.until), b.until, b.upcoming,
       case when origin is not null and b.bp is not null then st_distance(b.bp::geography, origin) / 1000.0 end,
       case when b.bp is not null then st_y(b.bp) end,
-      case when b.bp is not null then st_x(b.bp) end
+      case when b.bp is not null then st_x(b.bp) end,
+      b.hab,
+      b.seen
     from base b
     where (origin is null or (b.bp is not null and st_dwithin(b.bp::geography, origin, p_radius_km * 1000)))
       and (not p_only_available or is_available_now(b.flag, b.until))
@@ -1767,6 +1794,32 @@ $$;
 drop trigger if exists portfolio_credits_enforce_rules on portfolio_credits;
 create trigger portfolio_credits_enforce_rules before insert or update on portfolio_credits
   for each row execute function enforce_portfolio_credit_rules();
+
+-- ---------------------------------------------------------------- 5. near-real-time position
+-- While a profile is "available now", the app sends its position every ~30 s. The server throttles
+-- (15 s), validates, and only ever exposes the grid-snapped + offset point (see blurred_point).
+create or replace function update_my_position(p_lat double precision, p_lng double precision)
+returns timestamptz
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare last timestamptz;
+begin
+  if auth.uid() is null then raise exception 'not_authenticated'; end if;
+  if p_lat is null or p_lng is null or p_lat not between -90 and 90 or p_lng not between -180 and 180 then
+    raise exception 'invalid_position';
+  end if;
+  select location_updated_at into last from profiles where id = auth.uid();
+  if last is not null and last > now() - interval '15 seconds' then return last; end if;
+  update profiles
+     set location = st_setsrid(st_makepoint(p_lng, p_lat), 4326)::geography, location_updated_at = now()
+   where id = auth.uid();
+  return now();
+end;
+$$;
+revoke all on function update_my_position(double precision, double precision) from public, anon;
+grant execute on function update_my_position(double precision, double precision) to authenticated;
 
 -- ===== 0032 =====
 -- The old nearby_* functions returned exact coordinates; discover_people (blurred,

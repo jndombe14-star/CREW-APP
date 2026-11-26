@@ -358,6 +358,8 @@ export type DiscoverPerson = {
   longitude: number | null;
   /** Habitual availability slots chosen at onboarding ('weekends' | 'weekdays' | 'evenings'). */
   habitual: string[];
+  /** Last time the position was refreshed (live position while available). */
+  seen_at: string | null;
 };
 
 export type Spot = {

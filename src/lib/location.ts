@@ -33,10 +33,18 @@ async function tomtomGeocode(query: string): Promise<GeocodedAddress | null> {
 // Key-less fallback (OpenStreetMap Nominatim) so place search and "use my position" still work without
 // a TomTom key, including on web. Public instance = light use only (1 req/s): swap for a paid
 // geocoder or set EXPO_PUBLIC_TOMTOM_API_KEY before a real launch.
+// Nominatim's usage policy allows at most 1 request per second: serialize our calls with a small gap.
+let osmChain: Promise<unknown> = Promise.resolve();
+function osmThrottled<T>(fn: () => Promise<T>): Promise<T> {
+  const run = osmChain.then(fn, fn);
+  osmChain = run.then(() => new Promise((r) => setTimeout(r, 1100)), () => new Promise((r) => setTimeout(r, 1100)));
+  return run;
+}
+
 async function osmSearch(query: string): Promise<GeocodedAddress | null> {
   try {
-    const res = await fetch(
-      `https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=1&accept-language=fr&q=${encodeURIComponent(query)}`
+    const res = await osmThrottled(() =>
+      fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=1&accept-language=fr&q=${encodeURIComponent(query)}`)
     );
     const hit = (await res.json())?.[0];
     if (!hit) return null;
@@ -69,8 +77,8 @@ async function osmGeocode(query: string): Promise<GeocodedAddress | null> {
 
 async function osmReverseCity(latitude: number, longitude: number): Promise<string | null> {
   try {
-    const res = await fetch(
-      `https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=14&accept-language=fr&lat=${latitude}&lon=${longitude}`
+    const res = await osmThrottled(() =>
+      fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=14&accept-language=fr&lat=${latitude}&lon=${longitude}`)
     );
     const a = (await res.json())?.address;
     return a?.suburb || a?.city || a?.town || a?.village || a?.municipality || null;
