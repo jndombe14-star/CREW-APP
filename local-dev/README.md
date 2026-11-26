@@ -28,9 +28,18 @@ OpenStreetMap, le géocodage sur Nominatim). Supprime `.env.local` pour revenir 
 TOK_FILE=… node local-dev/check-selects.mjs   # exécute chaque .select() du code contre l'API (relations ambiguës, colonnes)
 ```
 
+## Tester sur téléphone (Expo Go)
+
+```bash
+./local-dev/use-lan.sh     # écrit l'IP Wi-Fi du Mac dans .env.local
+npx expo start -c          # puis scanne le QR code (téléphone sur le même Wi-Fi)
+./local-dev/use-lan.sh --local   # retour à localhost (navigateur)
+```
+
 ## Limites connues (propres au local)
 
 - **Pas de Realtime** : le chat ne se met pas à jour en direct (erreurs WebSocket en console). Sur Supabase, si.
 - **Code e-mail = `123456`** pour tout compte ; aucun e-mail n'est envoyé ; les comptes sont confirmés d'office.
 - PostGIS simplifié (distance sphérique, pas d'index GiST) : suffisant pour les tests, pas pour mesurer les performances.
+- **Stockage** : la gateway reproduit les règles des buckets (dossier = ton id, `private-docs` privé) mais ce ne sont pas les politiques SQL de Supabase qui s'appliquent ici : à re-vérifier sur le vrai projet.
 - Notifications push (`pg_net`) simulées : aucun appel réseau.

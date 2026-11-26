@@ -317,6 +317,27 @@ await api(sana, 'PATCH', `social_accounts?id=eq.${acc?.id}`, { show_public: fals
 ok(((await api(karim, 'GET', `social_accounts?id=eq.${acc?.id}&select=id`)).data ?? []).length === 1, "l'admin voit même un compte masqué (pour la vérification)");
 ok(((await api(theo, 'GET', `social_accounts?id=eq.${acc?.id}&select=id`)).data ?? []).length === 0, 'un compte masqué reste invisible des autres');
 
+console.log('\n— Stockage de fichiers');
+const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+async function upload(u, bucket, path, data = png) {
+  const fd = new FormData(); fd.append('', new Blob([data], { type: 'image/png' }));
+  const res = await fetch(`${BASE}/storage/v1/object/${bucket}/${path}`, { method: 'POST', headers: { apikey: ANON, Authorization: `Bearer ${u.token}` }, body: fd });
+  return res.status;
+}
+ok((await upload(sana, 'avatars', `${sana.id}/a.png`)) === 200, 'Sana envoie son avatar dans son dossier');
+ok((await upload(sana, 'avatars', `${marc.id}/a.png`)) >= 400, "on ne peut pas écrire dans le dossier d'un autre");
+const pub = await fetch(`${BASE}/storage/v1/object/public/avatars/${sana.id}/a.png`);
+ok(pub.status === 200 && Buffer.from(await pub.arrayBuffer()).equals(png), "l'avatar est public et identique à l'original");
+ok((await upload(sana, 'private-docs', `${sana.id}/kbis.png`)) === 200, 'justificatif privé envoyé');
+const anonDoc = await fetch(`${BASE}/storage/v1/object/private-docs/${sana.id}/kbis.png`, { headers: { apikey: ANON } });
+ok(anonDoc.status >= 400, 'justificatif illisible sans connexion');
+const otherDoc = await fetch(`${BASE}/storage/v1/object/private-docs/${sana.id}/kbis.png`, { headers: { apikey: ANON, Authorization: `Bearer ${marc.token}` } });
+ok(otherDoc.status >= 400, "justificatif illisible par un autre utilisateur");
+const ownDoc = await fetch(`${BASE}/storage/v1/object/private-docs/${sana.id}/kbis.png`, { headers: { apikey: ANON, Authorization: `Bearer ${sana.token}` } });
+ok(ownDoc.status === 200, 'justificatif lisible par son propriétaire');
+const adminDoc = await fetch(`${BASE}/storage/v1/object/private-docs/${sana.id}/kbis.png`, { headers: { apikey: ANON, Authorization: `Bearer ${karim.token}` } });
+ok(adminDoc.status === 200, 'justificatif lisible par un admin');
+
 console.log('\n— Signalements');
 r = await api(sana, 'POST', 'reports', { reporter_id: sana.id, reported_profile_id: theo.id, reason: 'Comportement déplacé', category: 'harassment', details: 'test' });
 ok(r.status === 201 && r.data[0].ref_code, `signalement créé (réf. ${r.data?.[0]?.ref_code})`, JSON.stringify(r.data));
