@@ -1,6 +1,6 @@
 # Backend local (sans Supabase cloud, sans Docker)
 
-Fait tourner **les vraies migrations** (`supabase/migrations/0001 → 0033`) sur le Postgres 16 de Homebrew, avec :
+Fait tourner **les vraies migrations** (`supabase/migrations/0001 → 0034`) sur le Postgres 16 de Homebrew, avec :
 
 | Pièce | Rôle |
 |---|---|
@@ -24,7 +24,7 @@ OpenStreetMap, le géocodage sur Nominatim). Supprime `.env.local` pour revenir 
 ## Tests
 
 ```bash
-./local-dev/e2e.sh                # reset + seed + 90 vérifications API (cycle projet, RLS, XP, devis, vérification, RGPD…)
+./local-dev/e2e.sh                # reset + seed + 114 vérifications API (cycle projet, RLS, XP, devis, vérification, RGPD…)
 TOK_FILE=… node local-dev/check-selects.mjs   # exécute chaque .select() du code contre l'API (relations ambiguës, colonnes)
 ```
 

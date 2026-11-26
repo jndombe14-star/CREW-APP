@@ -8,6 +8,7 @@ import { Chip } from '@/components/Chip';
 import { Input } from '@/components/Input';
 import { LocationField, type LocationValue } from '@/components/LocationField';
 import { Screen } from '@/components/Screen';
+import { reverseCity } from '@/lib/location';
 import { pickAndUploadImage } from '@/lib/storage';
 import { supabase } from '@/lib/supabase';
 import { useAuthStore } from '@/store/authStore';
@@ -51,6 +52,11 @@ export default function NewSpot() {
     if (!name.trim()) return setError('Donne un nom au spot.');
     if (place.latitude == null || place.longitude == null) return setError("Valide l'adresse du spot pour le placer sur la carte.");
     setSaving(true);
+    // Human-readable area (neighbourhood/city), never a bare postcode.
+    const zone =
+      (await reverseCity(place.latitude, place.longitude)) ??
+      place.address.split(',').map((x) => x.trim()).reverse().find((x) => x && !/^\d{4,5}$/.test(x)) ??
+      null;
     const { data, error: insertError } = await supabase
       .from('spots')
       .insert({
@@ -58,7 +64,7 @@ export default function NewSpot() {
         ambiance: ambiance.trim() || null,
         description: description.trim() || null,
         address: place.address,
-        zone: place.address.split(',').slice(-1)[0]?.trim() || null,
+        zone,
         latitude: place.latitude,
         longitude: place.longitude,
         best_light: light,

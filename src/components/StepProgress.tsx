@@ -1,12 +1,12 @@
 import { Text, View } from 'react-native';
 import { useTheme } from '@/theme/useTheme';
 
-export function StepProgress({ steps, current }: { steps: string[]; current: number }) {
+export function StepProgress({ steps, current, label = 'PARCOURS CRÉATEUR' }: { steps: string[]; current: number; label?: string }) {
   const { colors, spacing, typography } = useTheme();
   return (
     <View style={{ gap: spacing.sm }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-        <Text style={[typography.micro, { color: colors.primary }]}>● PARCOURS CRÉATEUR</Text>
+        <Text style={[typography.micro, { color: colors.primary }]}>● {label}</Text>
         <Text style={[typography.micro, { color: colors.textMuted }]}>
           ÉTAPE {current + 1}/{steps.length}
         </Text>

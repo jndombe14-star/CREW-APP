@@ -33,7 +33,7 @@ async function tomtomGeocode(query: string): Promise<GeocodedAddress | null> {
 // Key-less fallback (OpenStreetMap Nominatim) so place search and "use my position" still work without
 // a TomTom key, including on web. Public instance = light use only (1 req/s): swap for a paid
 // geocoder or set EXPO_PUBLIC_TOMTOM_API_KEY before a real launch.
-async function osmGeocode(query: string): Promise<GeocodedAddress | null> {
+async function osmSearch(query: string): Promise<GeocodedAddress | null> {
   try {
     const res = await fetch(
       `https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=1&accept-language=fr&q=${encodeURIComponent(query)}`
@@ -54,6 +54,17 @@ async function osmGeocode(query: string): Promise<GeocodedAddress | null> {
   } catch {
     return null;
   }
+}
+
+// Nominatim is strict with "place, city" free text: retry with looser variants before giving up.
+async function osmGeocode(query: string): Promise<GeocodedAddress | null> {
+  const segments = query.split(',').map((x) => x.trim()).filter(Boolean);
+  const attempts = [query, ...(segments.length > 1 ? [segments.join(' '), segments.slice(0, -1).join(', ')] : [])];
+  for (const q of attempts) {
+    const hit = await osmSearch(q);
+    if (hit) return hit;
+  }
+  return null;
 }
 
 async function osmReverseCity(latitude: number, longitude: number): Promise<string | null> {

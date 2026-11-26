@@ -17,9 +17,10 @@ reviews. See "What's not built yet" below for what's intentionally left out and 
 L'interface a été reconstruite d'après l'export Stitch (`design/DESIGN.md` = système de design : corail `#b61b00`,
 indigo `#4648d4`, Plus Jakarta Sans). Navigation : **Découvrir · Carte · Projets · Messages · Profil**.
 
-**Migrations à appliquer (dans l'ordre) : `0026` → `0033`** dans `supabase/migrations/` (SQL Editor de Supabase, ou
+**Migrations à appliquer (dans l'ordre) : `0026` → `0034`** dans `supabase/migrations/` (SQL Editor de Supabase, ou
 l'API Management). `0026` doit être exécutée seule (ajout d'une valeur d'enum). `0032` supprime les anciennes
-fonctions `nearby_*` (qui exposaient des positions exactes) : à lancer une fois l'app mise à jour.
+fonctions `nearby_*` (qui exposaient des positions exactes) : à lancer une fois l'app mise à jour. `0034` impose
+les statuts de réservation/projet côté base (un client ne peut plus se déclarer « terminé » ni s'accepter) et plafonne l'XP quotidienne.
 
 Ce qui existe réellement :
 - Auth : connexion, inscription (pseudo unique vérifié en direct, règles de mot de passe), code e-mail à 6 chiffres

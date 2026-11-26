@@ -77,7 +77,7 @@ export default function ProProfileOnboarding() {
 
   return (
     <Screen scroll>
-      <StepProgress steps={['Ton profil', 'Ton activité']} current={1} />
+      <StepProgress steps={['Ton profil', 'Ton activité']} current={1} label="PARCOURS PRO" />
       <View style={{ gap: spacing.xs }}>
         <Text style={[typography.headline, { color: colors.text }]}>Ton profil professionnel</Text>
         <Text style={[typography.body, { color: colors.textMuted }]}>Quelques infos pour te rendre visible. Tu pourras tout compléter plus tard.</Text>
