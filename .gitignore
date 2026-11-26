@@ -51,3 +51,4 @@ local-dev/.storage/
 local-dev/.env.cloud.bak
 .env.local
 local-dev/*.log
+local-dev/COMPTES-DEMO.txt

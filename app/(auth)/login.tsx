@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { BackBar } from '@/components/BackBar';
+import { DemoAccounts } from '@/components/DemoAccounts';
 import { Badge } from '@/components/Badge';
 import { Button } from '@/components/Button';
 import { Icon } from '@/components/Icon';
@@ -133,6 +134,8 @@ export default function Login() {
           <Text style={[typography.bodyStrong, { color: colors.primary }]}>Créer un compte</Text>
         </Pressable>
       </View>
+
+      <DemoAccounts />
     </Screen>
   );
 }
