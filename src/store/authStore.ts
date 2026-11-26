@@ -45,6 +45,13 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       set({ profileReady: true });
       return;
     }
+    if (!data) {
+      // The profile row is created atomically with the account (handle_new_user), so a session with no
+      // profile means the account was deleted elsewhere: drop the stale session instead of onboarding a ghost.
+      await supabase.auth.signOut();
+      set({ session: null, profile: null, profileReady: false });
+      return;
+    }
     set({ profile: data, profileReady: true });
   },
 
