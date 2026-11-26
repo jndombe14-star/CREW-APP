@@ -4,6 +4,8 @@ import { supabase } from '@/lib/supabase';
 import { useAuthStore } from '@/store/authStore';
 import type { PortfolioItem } from '@/lib/database.types';
 
+export type PortfolioWithCredits = PortfolioItem & { portfolio_credits: { role: string | null; profiles: { username: string } | null }[] };
+
 export function usePortfolioOf(profileId?: string) {
   return useQuery({
     queryKey: ['portfolio', profileId],
@@ -11,11 +13,11 @@ export function usePortfolioOf(profileId?: string) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('portfolio_items')
-        .select('*')
+        .select('*, portfolio_credits(role, profiles(username))')
         .eq('profile_id', profileId as string)
         .order('created_at', { ascending: false });
       if (error) throw error;
-      return (data ?? []) as unknown as PortfolioItem[];
+      return (data ?? []) as unknown as PortfolioWithCredits[];
     },
   });
 }

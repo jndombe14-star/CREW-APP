@@ -55,6 +55,8 @@ export const colors = {
     onErrorContainer: '#93000A',
     inverseSurface: '#283044',
     inverseOnSurface: '#EEF0FF',
+    tertiaryContainer: '#007CB1',
+    secondaryContainer: '#6063EE',
   },
   dark: {
     background: '#0F1424',
@@ -107,6 +109,8 @@ export const colors = {
     onErrorContainer: '#FFDAD6',
     inverseSurface: '#EEF0FF',
     inverseOnSurface: '#283044',
+    tertiaryContainer: '#2E8FBF',
+    secondaryContainer: '#7B7EF2',
   },
 } as const;
 

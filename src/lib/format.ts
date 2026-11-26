@@ -17,6 +17,20 @@ export function formatWhen(date?: string | null, time?: string | null): string {
   return time ? `${label} · ${time.slice(0, 5).replace(':', 'h')}` : label;
 }
 
+const DAYS_CAP = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
+
+// Compact slot used in cards: "Samedi 18h00" within the coming week, "29/11 18h00" later, "Date à définir" if unknown.
+export function formatSlot(date?: string | null, time?: string | null): string {
+  if (!date) return 'Date à définir';
+  const d = new Date(`${date}T00:00:00`);
+  const days = Math.round((d.getTime() - new Date(new Date().toDateString()).getTime()) / 86400000);
+  const hm = time ? ` ${time.slice(0, 5).replace(':', 'h')}` : '';
+  if (days === 0) return `Aujourd'hui${hm}`;
+  if (days === 1) return `Demain${hm}`;
+  if (days > 1 && days < 7) return `${DAYS_CAP[d.getDay()]}${hm}`;
+  return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}${hm}`;
+}
+
 export function timeAgo(iso: string): string {
   const diff = Date.now() - new Date(iso).getTime();
   const min = Math.round(diff / 60000);

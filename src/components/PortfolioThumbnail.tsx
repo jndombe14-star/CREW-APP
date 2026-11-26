@@ -4,7 +4,8 @@ import type { PortfolioItem } from '@/lib/database.types';
 
 type Props = {
   item: PortfolioItem;
-  size?: number;
+  /** Square size in px, or 'fill' to cover the parent (the parent sets the aspect ratio). */
+  size?: number | 'fill';
 };
 
 export function PortfolioThumbnail({ item, size = 100 }: Props) {
@@ -12,10 +13,10 @@ export function PortfolioThumbnail({ item, size = 100 }: Props) {
     return <VideoThumbnail uri={item.media_url} size={size} />;
   }
 
-  return <Image source={{ uri: item.media_url }} style={[styles.media, { width: size, height: size }]} />;
+  return <Image source={{ uri: item.media_url }} style={[size === 'fill' ? styles.fill : styles.media, size === 'fill' ? null : { width: size, height: size }]} />;
 }
 
-function VideoThumbnail({ uri, size }: { uri: string; size: number }) {
+function VideoThumbnail({ uri, size }: { uri: string; size: number | 'fill' }) {
   const player = useVideoPlayer(uri, (p) => {
     p.loop = true;
     p.muted = true;
@@ -25,7 +26,7 @@ function VideoThumbnail({ uri, size }: { uri: string; size: number }) {
   return (
     <VideoView
       player={player}
-      style={[styles.media, { width: size, height: size }]}
+      style={[size === 'fill' ? styles.fill : styles.media, size === 'fill' ? null : { width: size, height: size }]}
       nativeControls={false}
       contentFit="cover"
     />
@@ -36,4 +37,5 @@ const styles = StyleSheet.create({
   media: {
     borderRadius: 8,
   },
+  fill: { width: '100%', height: '100%' },
 });
