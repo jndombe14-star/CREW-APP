@@ -11,5 +11,5 @@ export default function Index() {
   if (isInitializing) return null;
   if (!session) return <Redirect href="/welcome" />;
   if (!profile?.is_pro_mode && !profile?.is_collab_mode) return <Redirect href="/onboarding" />;
-  return <Redirect href="/discover" />;
+  return <Redirect href="/map" />;
 }

@@ -131,7 +131,7 @@ export default function Onboarding() {
     await useAuthStore.getState().refreshProfile();
     setSaving(null);
     if (isPro) router.replace('/pro-setup');
-    else router.replace(after === 'now' ? '/discover' : '/project/new');
+    else router.replace(after === 'now' ? '/map' : '/project/new');
   };
 
   return (

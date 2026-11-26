@@ -38,7 +38,7 @@ export default function ProProfileOnboarding() {
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
-  const goNext = () => router.replace('/discover');
+  const goNext = () => router.replace('/map');
 
   const onSave = async () => {
     const userId = useAuthStore.getState().session?.user.id;

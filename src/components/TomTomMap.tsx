@@ -114,7 +114,8 @@ function buildHtml(latitude: number, longitude: number, zoom: number) {
           meMarker = new tt.Marker({ element: me }).setLngLat([msg.longitude, msg.latitude]).addTo(map);
         } else meMarker.setLngLat([msg.longitude, msg.latitude]);
       } else if (msg.type === 'fly') {
-        if (msg.instant) map.jumpTo({ center: [msg.longitude, msg.latitude], zoom: msg.zoom || map.getZoom() });
+        var c = map.getCenter(); var far = Math.abs(c.lat - msg.latitude) + Math.abs(c.lng - msg.longitude) > 0.05;
+        if (msg.instant || far) map.jumpTo({ center: [msg.longitude, msg.latitude], zoom: msg.zoom || map.getZoom() });
         else map.flyTo({ center: [msg.longitude, msg.latitude], zoom: msg.zoom || map.getZoom() });
       }
     }
@@ -173,7 +174,8 @@ function buildLeafletHtml(latitude: number, longitude: number, zoom: number) {
         if (!meMarker) meMarker = L.marker([msg.latitude, msg.longitude], { icon: icon('<div class="me"></div>', '', 18) }).addTo(map);
         else meMarker.setLatLng([msg.latitude, msg.longitude]);
       } else if (msg.type === 'fly') {
-        if (msg.instant) map.setView([msg.latitude, msg.longitude], msg.zoom || map.getZoom(), { animate: false });
+        var far = map.getCenter().distanceTo([msg.latitude, msg.longitude]) > 5000;
+        if (msg.instant || far) map.setView([msg.latitude, msg.longitude], msg.zoom || map.getZoom(), { animate: false });
         else map.flyTo([msg.latitude, msg.longitude], msg.zoom || map.getZoom(), { duration: 0.8 });
       }
     }

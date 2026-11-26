@@ -1,3 +1,4 @@
+import { View } from 'react-native';
 import { Tabs } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MIcon } from '@/components/MIcon';
@@ -18,7 +19,7 @@ export default function TabsLayout() {
 
   return (
     <Tabs
-      initialRouteName="discover"
+      initialRouteName="map"
       screenOptions={{
         headerShown: true,
         tabBarActiveTintColor: colors.primary,
@@ -40,8 +41,20 @@ export default function TabsLayout() {
       }}
     >
       <Tabs.Screen name="discover" options={{ title: 'Découvrir', header: () => <StHeader title="Découvrir" logo tabs />, tabBarIcon: icon('explore') }} />
-      <Tabs.Screen name="map" options={{ title: 'Carte', header: () => <StHeader title="Carte" logo tabs />, tabBarIcon: icon('map') }} />
       <Tabs.Screen name="projects" options={{ title: 'Projets', header: () => <StHeader title="Projets" tabs />, tabBarIcon: icon('folder_special') }} />
+      {/* Carte: the heart of CREW, in the middle of the bar and the landing screen after sign-in. */}
+      <Tabs.Screen
+        name="map"
+        options={{
+          title: 'Carte',
+          header: () => <StHeader title="Carte" logo tabs />,
+          tabBarIcon: ({ focused, color }) => (
+            <View style={{ width: 52, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: focused ? colors.primary : colors.primaryFixed }}>
+              <MIcon name="map" size={24} color={focused ? colors.primaryText : (color as string)} />
+            </View>
+          ),
+        }}
+      />
       <Tabs.Screen
         name="messages"
         options={{
