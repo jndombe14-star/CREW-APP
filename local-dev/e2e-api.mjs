@@ -286,6 +286,26 @@ for (let i = 1; i <= 5; i++) await api(marc, 'POST', 'collaborations', { creator
 const gained = (await xpOf(marc)) - xpM0;
 ok(gained <= 150, `publier 5 projets d'affilée ne rapporte pas plus de 3×50 XP (gagné: ${gained})`);
 
+console.log('\n— Messagerie & portfolio');
+r = await rpc(marc, 'start_conversation', { other_profile_id: nina.id });
+const dm = r.data;
+ok(r.status < 300 && dm, 'Marc ouvre une conversation avec Nina', JSON.stringify(r.data));
+await api(marc, 'POST', 'messages', { conversation_id: dm, sender_id: marc.id, content: 'Salut Nina, privé' });
+r = await api(sana, 'PATCH', `conversation_members?conversation_id=eq.${group?.conversation_id}&profile_id=eq.${sana.id}`, { conversation_id: dm });
+const leak = (await api(sana, 'GET', `messages?conversation_id=eq.${dm}&select=content`)).data ?? [];
+ok(leak.length === 0, "un membre ne peut pas rediriger son adhésion vers la conversation d'un tiers", JSON.stringify(leak));
+r = await api(sana, 'POST', 'conversation_members', { conversation_id: dm, profile_id: sana.id });
+ok(r.status >= 400, "on ne peut pas s'ajouter soi-même à une conversation");
+r = await api(theo, 'POST', 'portfolio_items', { profile_id: theo.id, media_url: 'https://example.com/a.jpg', title: 'Mon faux tournage', media_type: 'photo', visibility: 'public', collaboration_id: proj.id });
+ok(r.status >= 400, "on ne peut pas rattacher un portfolio à un projet auquel on n'a pas participé", JSON.stringify(r.data));
+r = await api(sana, 'POST', 'portfolio_items', { profile_id: sana.id, media_url: 'https://example.com/b.jpg', title: 'Reel golden hour', media_type: 'photo', visibility: 'public', collaboration_id: proj.id });
+ok(r.status === 201, 'Sana ajoute le reel du projet à son portfolio', JSON.stringify(r.data));
+const item = r.data?.[0];
+r = await api(sana, 'POST', 'portfolio_credits', { item_id: item?.id, profile_id: karim.id, role: 'Cadreur' });
+ok(r.status >= 400, "on ne peut pas co-créditer quelqu'un qui n'était pas dans l'équipe", JSON.stringify(r.data));
+r = await api(sana, 'POST', 'portfolio_credits', { item_id: item?.id, profile_id: marc.id, role: 'Cadreur' });
+ok(r.status === 201, "on co-crédite un membre de l'équipe", JSON.stringify(r.data));
+
 console.log('\n— Comptes sociaux');
 r = await api(sana, 'POST', 'social_accounts', { profile_id: sana.id, platform: 'instagram', handle: '@sana', followers: 12000 });
 ok(r.status === 201, 'Sana ajoute un compte Instagram', JSON.stringify(r.data));

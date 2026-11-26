@@ -126,3 +126,58 @@ begin
 end;
 $$;
 revoke all on function award_xp(uuid, integer, text, uuid) from public, anon, authenticated;
+
+-- ---------------------------------------------------------------- 4. portfolio claims & co-credits
+-- A portfolio item can only claim a project the owner actually completed as host or accepted member,
+-- and only people from that same team can be credited on it (no fake collaborations / name-dropping).
+create or replace function is_project_team_member(p_collab uuid, p_profile uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (select 1 from collaborations c where c.id = p_collab and c.creator_id = p_profile)
+      or exists (select 1 from applications a where a.collaboration_id = p_collab and a.applicant_id = p_profile and a.status = 'accepted');
+$$;
+-- Returns only a yes/no about team membership (the confirmed team is already shown on the project page).
+revoke all on function is_project_team_member(uuid, uuid) from public, anon;
+grant execute on function is_project_team_member(uuid, uuid) to authenticated;
+
+create or replace function enforce_portfolio_item_rules()
+returns trigger
+language plpgsql
+as $$
+begin
+  if current_user not in ('authenticated', 'anon') then return new; end if;
+  if new.collaboration_id is not null
+     and (tg_op = 'INSERT' or new.collaboration_id is distinct from old.collaboration_id) then
+    if not exists (select 1 from collaborations c where c.id = new.collaboration_id and c.status = 'completed')
+       or not is_project_team_member(new.collaboration_id, new.profile_id) then
+      raise exception 'not_a_project_member';
+    end if;
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists portfolio_items_enforce_rules on portfolio_items;
+create trigger portfolio_items_enforce_rules before insert or update on portfolio_items
+  for each row execute function enforce_portfolio_item_rules();
+
+create or replace function enforce_portfolio_credit_rules()
+returns trigger
+language plpgsql
+as $$
+declare cid uuid;
+begin
+  if current_user not in ('authenticated', 'anon') then return new; end if;
+  select collaboration_id into cid from portfolio_items where id = new.item_id;
+  if cid is null or not is_project_team_member(cid, new.profile_id) then
+    raise exception 'credit_not_in_team';
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists portfolio_credits_enforce_rules on portfolio_credits;
+create trigger portfolio_credits_enforce_rules before insert or update on portfolio_credits
+  for each row execute function enforce_portfolio_credit_rules();
