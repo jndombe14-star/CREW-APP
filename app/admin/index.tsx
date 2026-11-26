@@ -1,169 +1,99 @@
-import { useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, Text, View } from 'react-native';
-import { useQueryClient } from '@tanstack/react-query';
-import { Badge } from '@/components/Badge';
-import { Button } from '@/components/Button';
-import { Card } from '@/components/Card';
-import { EmptyState } from '@/components/EmptyState';
-import { Input } from '@/components/Input';
-import { Screen } from '@/components/Screen';
-import { SectionHeader } from '@/components/SectionHeader';
-import { SegmentedControl } from '@/components/SegmentedControl';
-import { useAllReports, usePendingVerifications, usePlatformStats, useSubmittedChallengeEntries } from '@/features/admin/useAdminData';
-import { signedUrl } from '@/lib/storage';
-import { supabase } from '@/lib/supabase';
-import { useAuthStore } from '@/store/authStore';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { useRouter } from 'expo-router';
+import { AdminCard, AdminShell } from '@/components/admin/AdminShell';
+import { MIcon } from '@/components/MIcon';
+import { useAdminDashboard } from '@/features/admin/useAdminData';
 import { useTheme } from '@/theme/useTheme';
 
-function StatTile({ label, value }: { label: string; value: number }) {
-  const { colors, spacing, radius, typography } = useTheme();
+function Kpi({ label, value, hint, icon }: { label: string; value: number | string; hint?: string; icon: string }) {
+  const { colors, st, shadows } = useTheme();
   return (
-    <View style={{ flex: 1, minWidth: 100, backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: spacing.md, gap: 2 }}>
-      <Text style={[typography.title, { color: colors.text }]}>{value}</Text>
-      <Text style={[typography.caption, { color: colors.textMuted }]}>{label}</Text>
+    <View style={[{ flexGrow: 1, flexBasis: 150, backgroundColor: colors.surfaceLowest, borderRadius: st.radius.xl, padding: st.space.sm, gap: 2 }, shadows.card]}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+        <MIcon name={icon} size={16} color={colors.tertiary} />
+        <Text style={[st.type.labelSm, { color: colors.onSurfaceVariant, textTransform: 'uppercase' }]}>{label}</Text>
+      </View>
+      <Text style={[st.type.headlineMd, { color: colors.onSurface }]}>{value}</Text>
+      {hint ? <Text style={[st.type.bodySm, { color: colors.onSurfaceVariant }]}>{hint}</Text> : null}
     </View>
   );
 }
 
-export default function AdminScreen() {
-  const { colors, spacing, typography } = useTheme();
-  const qc = useQueryClient();
-  const profile = useAuthStore((s) => s.profile);
-  const { data: stats, isLoading: statsLoading } = usePlatformStats();
-  const { data: reports } = useAllReports();
-  const { data: verifications } = usePendingVerifications();
-  const { data: entries } = useSubmittedChallengeEntries();
-  const [tab, setTab] = useState<'verifications' | 'reports' | 'challenges'>('verifications');
-  const [note, setNote] = useState<Record<string, string>>({});
-  const [error, setError] = useState<string | null>(null);
-
-  if (!profile?.is_admin) {
-    return (
-      <Screen>
-        <EmptyState icon="🔒" title="Accès refusé" description="Cette section est réservée aux administrateurs." />
-      </Screen>
-    );
-  }
-
-  const run = async (fn: () => PromiseLike<{ error: { message: string } | null }>, keys: string[]) => {
-    setError(null);
-    const { error: e } = await fn();
-    if (e) return setError(e.message);
-    keys.forEach((k) => qc.invalidateQueries({ queryKey: [k] }));
-  };
+export default function AdminDashboard() {
+  const { colors, st } = useTheme();
+  const router = useRouter();
+  const { data: d, isLoading, error } = useAdminDashboard();
+  const todoTotal = d ? d.todo.verifications + d.todo.reports + d.todo.challenges : 0;
+  const max = Math.max(1, ...(d?.signups.map((s) => s.n) ?? [1]));
 
   return (
-    <Screen scroll>
-      {statsLoading ? (
-        <ActivityIndicator color={colors.primary} />
-      ) : (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-          <StatTile label="Utilisateurs" value={stats?.profiles ?? 0} />
-          <StatTile label="Profils PRO" value={stats?.proProfiles ?? 0} />
-          <StatTile label="Profils Créateur" value={stats?.creatorProfiles ?? 0} />
-          <StatTile label="Réservations" value={stats?.bookings ?? 0} />
-          <StatTile label="Projets" value={stats?.collaborations ?? 0} />
-          <StatTile label="Signalements" value={stats?.reports ?? 0} />
-        </View>
-      )}
-
-      <SegmentedControl
-        options={[
-          { key: 'verifications', label: `Vérifs (${verifications?.length ?? 0})` },
-          { key: 'reports', label: `Signal. (${reports?.filter((r) => r.status === 'pending' || r.status === 'reviewing').length ?? 0})` },
-          { key: 'challenges', label: `Défis (${entries?.length ?? 0})` },
-        ]}
-        value={tab}
-        onChange={setTab}
-      />
-      {error ? <Text style={[typography.body, { color: colors.danger }]}>{error}</Text> : null}
-
-      {tab === 'verifications' ? (
-        <View style={{ gap: spacing.md }}>
-          <SectionHeader title="Demandes de vérification" />
-          {(verifications ?? []).length === 0 ? <Text style={[typography.body, { color: colors.textMuted }]}>Aucune demande en attente.</Text> : null}
-          {verifications?.map((v) => (
-            <Card key={v.id} style={{ gap: spacing.sm }}>
-              <View style={{ flexDirection: 'row', gap: spacing.xs }}>
-                <Badge label={v.kind === 'pro' ? 'PRO' : 'Super Créateur'} tone={v.kind === 'pro' ? 'info' : 'collab'} />
-              </View>
-              <Text style={[typography.bodyStrong, { color: colors.text }]}>{v.profiles?.full_name} · @{v.profiles?.username}</Text>
-              {v.siret ? <Text style={[typography.body, { color: colors.textMuted }]}>SIRET {v.siret}{v.company_name ? ` · ${v.company_name}` : ''}</Text> : null}
-              {v.notes ? <Text style={[typography.body, { color: colors.textMuted }]}>{v.notes}</Text> : null}
-              {v.kind === 'super_creator' ? (
-                v.accounts.length === 0 ? (
-                  <Text style={[typography.caption, { color: colors.danger }]}>Aucun compte réseau lié.</Text>
-                ) : (
-                  <View style={{ gap: 4 }}>
-                    <Text style={[typography.micro, { color: colors.textMuted }]}>COMPTES LIÉS (DÉCLARATIFS)</Text>
-                    {v.accounts.map((a) => (
-                      <Pressable key={a.id} disabled={!a.url} onPress={() => a.url && Linking.openURL(a.url)}>
-                        <Text style={[typography.body, { color: colors.text }]}>
-                          {a.platform} · {a.handle ?? a.url ?? '—'}{a.followers != null ? ` · ${a.followers.toLocaleString('fr-FR')} abonnés` : ''}{a.show_public ? '' : ' · masqué'}
-                        </Text>
-                      </Pressable>
-                    ))}
-                  </View>
-                )
-              ) : null}
-              {v.document_path ? (
-                <Button label="Voir le justificatif" size="sm" variant="secondary" icon="document-attach-outline" onPress={async () => { const u = await signedUrl(v.document_path as string); if (u) Linking.openURL(u); }} />
-              ) : null}
-              <Input placeholder="Note (visible par le demandeur)" value={note[v.id] ?? ''} onChangeText={(t) => setNote((n) => ({ ...n, [v.id]: t }))} />
-              <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-                <View style={{ flex: 1 }}><Button label="Approuver" icon="checkmark" onPress={() => run(() => supabase.rpc('review_verification', { p_id: v.id, p_approve: true, p_note: note[v.id] || null }), ['admin-verifications'])} /></View>
-                <View style={{ flex: 1 }}><Button label="Refuser" variant="danger" onPress={() => run(() => supabase.rpc('review_verification', { p_id: v.id, p_approve: false, p_note: note[v.id] || null }), ['admin-verifications'])} /></View>
-              </View>
-            </Card>
-          ))}
-        </View>
-      ) : null}
-
-      {tab === 'reports' ? (
-        <View style={{ gap: spacing.md }}>
-          <SectionHeader title="Signalements" />
-          {(reports ?? []).length === 0 ? <Text style={[typography.body, { color: colors.textMuted }]}>Aucun signalement.</Text> : null}
-          {reports?.map((r) => (
-            <Card key={r.id} style={{ gap: spacing.xs }}>
-              <View style={{ flexDirection: 'row', gap: spacing.xs, flexWrap: 'wrap' }}>
-                <Badge label={r.ref_code ?? 'CRW'} tone="neutral" />
-                <Badge label={r.status === 'pending' ? 'À traiter' : r.status === 'reviewing' ? 'En cours' : r.status === 'resolved' ? 'Résolu' : 'Classé'} tone={r.status === 'resolved' ? 'success' : r.status === 'dismissed' ? 'neutral' : 'warning'} />
-              </View>
-              <Text style={[typography.body, { color: colors.text }]}>{r.reporter?.full_name ?? '?'} a signalé {r.reported?.full_name ?? '?'}</Text>
-              <Text style={[typography.labelLg, { color: colors.danger }]}>{r.reason}</Text>
-              {r.details ? <Text style={[typography.caption, { color: colors.textMuted }]}>{r.details}</Text> : null}
-              {(r.evidence_paths ?? []).map((path, i) => (
-                <Button key={path} label={`Preuve ${i + 1}`} size="sm" variant="secondary" icon="image-outline" onPress={async () => { const u = await signedUrl(path); if (u) Linking.openURL(u); }} />
-              ))}
-              <Text style={[typography.caption, { color: colors.textSubtle }]}>{new Date(r.created_at).toLocaleString('fr-FR')}</Text>
-              {r.status === 'pending' || r.status === 'reviewing' ? (
-                <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-                  <View style={{ flex: 1 }}><Button label="Résolu" size="sm" onPress={() => run(() => supabase.rpc('resolve_report', { p_id: r.id, p_status: 'resolved', p_note: null }), ['admin-reports'])} /></View>
-                  <View style={{ flex: 1 }}><Button label="Classer" size="sm" variant="secondary" onPress={() => run(() => supabase.rpc('resolve_report', { p_id: r.id, p_status: 'dismissed', p_note: null }), ['admin-reports'])} /></View>
+    <AdminShell>
+      {isLoading ? <ActivityIndicator color={colors.primary} /> : null}
+      {error ? <Text style={[st.type.bodyMd, { color: colors.danger }]}>Impossible de charger le tableau de bord : {(error as Error).message}. La migration 0035 est-elle appliquée ?</Text> : null}
+      {d ? (
+        <>
+          <Pressable onPress={() => router.push('/admin/queue' as never)}>
+            <AdminCard tone={todoTotal > 0 ? 'danger' : undefined}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: st.space.sm }}>
+                <MIcon name={todoTotal > 0 ? 'priority_high' : 'check_circle'} size={26} color={todoTotal > 0 ? colors.danger : colors.tertiary} />
+                <View style={{ flex: 1 }}>
+                  <Text style={[st.type.headlineSm, { color: colors.onSurface }]}>{todoTotal > 0 ? `${todoTotal} élément${todoTotal > 1 ? 's' : ''} à traiter` : 'Tout est à jour'}</Text>
+                  <Text style={[st.type.bodySm, { color: colors.onSurfaceVariant }]}>
+                    {d.todo.verifications} vérification{d.todo.verifications > 1 ? 's' : ''} · {d.todo.reports} signalement{d.todo.reports > 1 ? 's' : ''} · {d.todo.challenges} défi{d.todo.challenges > 1 ? 's' : ''} soumis
+                  </Text>
                 </View>
-              ) : null}
-            </Card>
-          ))}
-        </View>
-      ) : null}
-
-      {tab === 'challenges' ? (
-        <View style={{ gap: spacing.md }}>
-          <SectionHeader title="Défis soumis" />
-          {(entries ?? []).length === 0 ? <Text style={[typography.body, { color: colors.textMuted }]}>Aucune soumission à valider.</Text> : null}
-          {entries?.map((e) => (
-            <Card key={e.id} style={{ gap: spacing.sm }}>
-              <Text style={[typography.bodyStrong, { color: colors.text }]}>{e.challenges?.title} · +{e.challenges?.reward_xp} XP</Text>
-              <Text style={[typography.body, { color: colors.textMuted }]}>{e.profiles?.full_name} · @{e.profiles?.username}</Text>
-              {e.video_url ? <Button label="Voir la vidéo" size="sm" variant="secondary" icon="play" onPress={() => Linking.openURL(e.video_url as string)} /> : null}
-              <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-                <View style={{ flex: 1 }}><Button label="Valider" onPress={() => run(() => supabase.rpc('review_challenge_entry', { p_entry: e.id, p_approve: true }), ['admin-challenge-entries'])} /></View>
-                <View style={{ flex: 1 }}><Button label="Refuser" variant="danger" onPress={() => run(() => supabase.rpc('review_challenge_entry', { p_entry: e.id, p_approve: false }), ['admin-challenge-entries'])} /></View>
+                <MIcon name="chevron_right" size={22} color={colors.onSurfaceVariant} />
               </View>
-            </Card>
-          ))}
-        </View>
+            </AdminCard>
+          </Pressable>
+
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: st.space.sm }}>
+            <Kpi icon="group" label="Utilisateurs" value={d.users} hint={`+${d.new_7d} cette semaine · +${d.new_30d} en 30 j`} />
+            <Kpi icon="work" label="Profils PRO" value={d.pros} hint={`${d.verified_pros} vérifié${d.verified_pros > 1 ? 's' : ''}`} />
+            <Kpi icon="videocam" label="Créateurs" value={d.creators} />
+            <Kpi icon="sensors" label="En ligne (15 min)" value={d.live_positions} hint="positions partagées" />
+            <Kpi icon="event" label="Réservations" value={d.bookings} hint={`${d.bookings_7d} cette semaine`} />
+            <Kpi icon="request_quote" label="Devis" value={d.quotes} />
+            <Kpi icon="movie_filter" label="Projets" value={d.projects} hint={`${d.projects_open} ouvert${d.projects_open > 1 ? 's' : ''}`} />
+            <Kpi icon="place" label="Spots" value={d.spots} />
+            <Kpi icon="chat" label="Messages (7 j)" value={d.messages_7d} />
+            <Kpi icon="block" label="Suspendus" value={d.suspended} />
+          </View>
+
+          <AdminCard>
+            <Text style={[st.type.headlineSm, { color: colors.onSurface }]}>Inscriptions · 14 derniers jours</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 4, height: 110 }}>
+              {d.signups.map((s) => (
+                <View key={s.day} style={{ flex: 1, alignItems: 'center', justifyContent: 'flex-end', height: '100%', gap: 3 }}>
+                  <Text style={[st.type.labelSm, { color: colors.onSurfaceVariant, fontSize: 9 }]}>{s.n || ''}</Text>
+                  <View style={{ width: '100%', height: Math.max(3, (s.n / max) * 80), backgroundColor: s.n ? colors.primary : colors.surfaceHigh, borderRadius: 4 }} />
+                </View>
+              ))}
+            </View>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+              <Text style={[st.type.labelSm, { color: colors.onSurfaceVariant }]}>{d.signups[0]?.day.slice(5)}</Text>
+              <Text style={[st.type.labelSm, { color: colors.onSurfaceVariant }]}>{d.signups[d.signups.length - 1]?.day.slice(5)}</Text>
+            </View>
+          </AdminCard>
+
+          {d.cities.length > 0 ? (
+            <AdminCard>
+              <Text style={[st.type.headlineSm, { color: colors.onSurface }]}>Villes les plus actives</Text>
+              {d.cities.map((c) => (
+                <View key={c.city} style={{ gap: 3 }}>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                    <Text style={[st.type.bodyMd, { color: colors.onSurface }]}>{c.city}</Text>
+                    <Text style={[st.type.labelMd, { color: colors.onSurfaceVariant }]}>{c.n}</Text>
+                  </View>
+                  <View style={{ height: 6, borderRadius: 3, backgroundColor: colors.surfaceHigh }}>
+                    <View style={{ height: 6, borderRadius: 3, width: `${(c.n / d.cities[0].n) * 100}%`, backgroundColor: colors.tertiary }} />
+                  </View>
+                </View>
+              ))}
+            </AdminCard>
+          ) : null}
+        </>
       ) : null}
-    </Screen>
+    </AdminShell>
   );
 }

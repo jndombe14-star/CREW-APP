@@ -25,6 +25,8 @@ export type Profile = {
   is_pro_mode: boolean;
   is_collab_mode: boolean;
   is_admin: boolean;
+  suspended_at: string | null;
+  suspended_reason: string | null;
   expo_push_token: string | null;
   instagram_handle: string | null;
   tiktok_handle: string | null;

@@ -90,3 +90,120 @@ export function useSubmittedChallengeEntries() {
     },
   });
 }
+
+// ---------------------------------------------------------------- admin console (migration 0035)
+export type Dashboard = {
+  users: number; new_7d: number; new_30d: number; pros: number; creators: number; verified_pros: number; suspended: number;
+  bookings: number; bookings_7d: number; quotes: number; projects: number; projects_open: number; spots: number;
+  messages_7d: number; live_positions: number;
+  todo: { verifications: number; reports: number; challenges: number };
+  signups: { day: string; n: number }[];
+  cities: { city: string; n: number }[];
+};
+
+export function useAdminDashboard() {
+  return useQuery({
+    queryKey: ['admin-dashboard'],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('admin_dashboard');
+      if (error) throw error;
+      return data as unknown as Dashboard;
+    },
+    refetchInterval: 60_000,
+  });
+}
+
+export type AdminUser = {
+  id: string; full_name: string; username: string; avatar_url: string | null; city: string | null; email: string | null;
+  verification_level: 'none' | 'super_creator' | 'pro'; xp: number; is_admin: boolean; suspended_at: string | null;
+  suspended_reason: string | null; created_at: string; last_sign_in_at: string | null; is_pro: boolean; reports_against: number;
+};
+
+export function useAdminUsers(q: string, filter: string) {
+  return useQuery({
+    queryKey: ['admin-users', q, filter],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('admin_list_users', { p_q: q || null, p_filter: filter, p_limit: 60, p_offset: 0 });
+      if (error) throw error;
+      return (data ?? []) as AdminUser[];
+    },
+  });
+}
+
+export type AdminUserDetail = {
+  profile: AdminUser & { bio: string | null; xp: number; city: string | null; created_at: string };
+  email: string | null;
+  last_sign_in_at: string | null;
+  is_pro: boolean;
+  counts: { bookings: number; projects: number; applications: number; messages: number; spots: number; reports_against: number; reports_filed: number };
+  reports: { id: string; ref: string; reason: string; status: string; created_at: string }[];
+  history: { action: string; details: Record<string, unknown>; created_at: string; admin: string | null }[];
+};
+
+export function useAdminUserDetail(id: string | undefined) {
+  return useQuery({
+    queryKey: ['admin-user', id],
+    enabled: !!id,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('admin_user_detail', { p_id: id });
+      if (error) throw error;
+      return data as unknown as AdminUserDetail;
+    },
+  });
+}
+
+export type ContentKind = 'spot' | 'portfolio' | 'project' | 'review' | 'spot_review' | 'booking' | 'quote';
+export type ContentRow = { id: string; title: string; subtitle: string | null; owner_id: string | null; owner: string | null; created_at: string; image?: string | null; meta?: string | null };
+
+export function useAdminContent(kind: ContentKind, q: string) {
+  return useQuery({
+    queryKey: ['admin-content', kind, q],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('admin_list_content', { p_kind: kind, p_q: q || null, p_limit: 60 });
+      if (error) throw error;
+      return (data ?? []) as unknown as ContentRow[];
+    },
+  });
+}
+
+export type AuditRow = {
+  id: string; action: string; target_type: string | null; target_id: string | null; details: Record<string, unknown>; created_at: string;
+  profiles: { username: string } | null;
+};
+
+export function useAuditLog() {
+  return useQuery({
+    queryKey: ['admin-audit'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('admin_audit_log')
+        .select('*, profiles!admin_audit_log_admin_id_fkey(username)')
+        .order('created_at', { ascending: false })
+        .limit(100);
+      if (error) throw error;
+      return (data ?? []) as unknown as AuditRow[];
+    },
+  });
+}
+
+export function useAdminChallenges() {
+  return useQuery({
+    queryKey: ['admin-challenges'],
+    queryFn: async () => {
+      const { data, error } = await supabase.from('challenges').select('*').order('created_at', { ascending: false });
+      if (error) throw error;
+      return (data ?? []) as unknown as (import('@/lib/database.types').Challenge & { active: boolean })[];
+    },
+  });
+}
+
+export function useAdminGuides() {
+  return useQuery({
+    queryKey: ['admin-guides'],
+    queryFn: async () => {
+      const { data, error } = await supabase.from('academy_guides').select('*').order('created_at', { ascending: false });
+      if (error) throw error;
+      return (data ?? []) as unknown as import('@/lib/database.types').AcademyGuide[];
+    },
+  });
+}

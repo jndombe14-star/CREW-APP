@@ -14,6 +14,7 @@ import {
 } from '@expo-google-fonts/plus-jakarta-sans';
 import { AppErrorBoundary } from '@/components/AppErrorBoundary';
 import { OfflineBanner } from '@/components/OfflineBanner';
+import { SuspendedScreen } from '@/components/SuspendedScreen';
 import { queryClient } from '@/lib/queryClient';
 import { syncPushToken } from '@/lib/notifications';
 import { initAuthListener, useAuthStore } from '@/store/authStore';
@@ -55,6 +56,8 @@ function AppNavigator() {
       </View>
     );
   }
+
+  if (profile?.suspended_at) return <SuspendedScreen reason={profile.suspended_reason} />;
 
   const hasProfile = !!(profile?.is_pro_mode || profile?.is_collab_mode);
 
@@ -108,7 +111,7 @@ function AppNavigator() {
         <Stack.Screen name="bookings/index" options={{ headerShown: true, title: 'Mes réservations' }} />
         <Stack.Screen name="favorites/index" options={{ headerShown: true, title: 'Mes favoris' }} />
         <Stack.Screen name="notifications/index" options={{ headerShown: true, title: 'Notifications' }} />
-        <Stack.Screen name="admin/index" options={{ headerShown: true, title: 'Administration' }} />
+        <Stack.Screen name="admin" />
         <Stack.Screen name="profile-edit/personal" options={{ headerShown: true, title: 'Infos personnelles' }} />
         <Stack.Screen name="profile-edit/pro" options={{ headerShown: true, title: 'Profil professionnel' }} />
         <Stack.Screen name="profile-edit/collab" options={{ headerShown: true, title: 'Profil créateur' }} />

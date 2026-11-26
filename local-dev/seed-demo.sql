@@ -63,3 +63,6 @@ update spots set cover_url = (array[
   'https://lh3.googleusercontent.com/aida-public/AB6AXuAF1GoTfRz2npH_9sYbR-Mvyp8KX8PcqCjHXwzuutOkNar3xHj01OOSQh90e7T_UfxXRsMmoc1aL7GGos_imgldS1IOYOE74qWtlw61OACmCc-M6PYFHGAanuBE4IE6xpvbxscDpyQt3uK01mOIT66INjBAHqeT8jZZWhuaZ5vx3R6UFeMEP6eE_o6L1FmXY8keVYzD0ZQ4FavIc1mxiENAzrq0dJxpEBE7gI2-IRQu'
 ])[((select rn from s where s.id = spots.id) - 1) % 5 + 1]
 where id in (select id from s);
+
+-- Demo administrator (local dev only): Karim can open the admin console.
+update profiles set is_admin = true where username = 'karim_cut';
