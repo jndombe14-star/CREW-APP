@@ -1,3 +1,4 @@
+import { ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -15,11 +16,13 @@ type Props = {
   actions?: { icon: string; onPress?: () => void }[];
   /** Show bell + profile circle (tab screens). */
   tabs?: boolean;
+  /** Custom element placed after the icons (e.g. a menu trigger). */
+  extra?: ReactNode;
 };
 
 // Top app bar of the Stitch screens: h-16, surface/80, "C" logo + uppercase title, bell and a
 // primary profile circle (person icon) on the right.
-export function StHeader({ title, logo = false, back = false, actions = [], tabs = false }: Props) {
+export function StHeader({ title, logo = false, back = false, actions = [], tabs = false, extra }: Props) {
   const { colors, st, shadows } = useTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -49,6 +52,7 @@ export function StHeader({ title, logo = false, back = false, actions = [], tabs
               <MIcon name={a.icon} size={22} color={colors.onSurfaceVariant} />
             </Pressable>
           ))}
+          {extra}
           {tabs ? (
             <Pressable onPress={() => router.push('/notifications')} hitSlop={6} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
               <MIcon name="notifications" size={22} color={colors.onSurfaceVariant} />
