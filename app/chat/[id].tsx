@@ -286,7 +286,7 @@ export default function Chat() {
             const cal = calendarUrl(project?.title ?? 'Tournage CREW', meta?.meeting_at, meta?.address);
             const hasGeo = meta?.latitude != null && meta?.longitude != null;
             const when = meta?.meeting_at
-              ? new Date(meta.meeting_at).toLocaleString('fr-FR', { weekday: 'long', hour: '2-digit', minute: '2-digit' }).replace(',', ' •').replace(/(\d{2}):(\d{2})/, '$1h$2')
+              ? new Date(meta.meeting_at).toLocaleString('fr-FR', { weekday: 'long', hour: '2-digit', minute: '2-digit' }).replace(',', ' •').replace(/(\d{2}):(\d{2})/, '$1h$2').replace(/(\d{2}):(\d{2})/, '$1h$2')
               : null;
             return (
               <View style={[{ backgroundColor: colors.surfaceLowest, borderRadius: st.radius.xl, padding: 16, gap: st.space.sm }, shadows.floating]}>
