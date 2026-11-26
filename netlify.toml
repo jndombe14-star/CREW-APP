@@ -1,0 +1,25 @@
+# Netlify builds and publishes the web version of CREW on every push to main.
+# EXPO_PUBLIC_* values are public by design (they end up in the shipped JavaScript); data is protected
+# by Row Level Security in Supabase, never by hiding the anon key. Never put a service_role key here.
+[build]
+  command = "npx expo export --platform web --output-dir dist-web"
+  publish = "dist-web"
+
+[build.environment]
+  NODE_VERSION = "22"
+  EXPO_PUBLIC_SUPABASE_URL = "https://xcguxfdpsybetgfpzlsg.supabase.co"
+  EXPO_PUBLIC_SUPABASE_ANON_KEY = "sb_publishable_3hzhkM1SeGaUBZmvMXnjWA_jwq9bKPv"
+  EXPO_PUBLIC_TOMTOM_API_KEY = ""
+
+# Single-page app: every path serves index.html (deep links like /map, /project/<id>).
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "geolocation=(self), camera=(self), microphone=()"
