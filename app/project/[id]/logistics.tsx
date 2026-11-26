@@ -16,6 +16,7 @@ import { useLogistics, useProject, useTasks, useTeam } from '@/features/projects
 import { supabase } from '@/lib/supabase';
 import { useAuthStore } from '@/store/authStore';
 import { useTheme } from '@/theme/useTheme';
+import { safeBack } from '@/lib/nav';
 
 type Step = { time: string; title: string; note?: string; highlight?: boolean };
 
@@ -88,7 +89,7 @@ export default function Logistics() {
     if (e) return setError(e.message);
     qc.invalidateQueries({ queryKey: ['project-logistics', id] });
     qc.invalidateQueries({ queryKey: ['messages'] });
-    router.back();
+    safeBack(router, `/project/${project.id}`);
   };
 
   const addTask = async () => {

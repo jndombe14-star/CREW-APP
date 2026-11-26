@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Avatar } from '@/components/Avatar';
@@ -28,6 +28,11 @@ export default function Quotes() {
   const { data, isLoading } = useQuotes();
   const actions = useQuoteActions();
   const [tab, setTab] = useState<'received' | 'sent'>('received');
+  // A client (no received quotes) should land on what they sent, unless they picked a tab themselves.
+  const picked = useRef(false);
+  useEffect(() => {
+    if (!picked.current && data && data.received.length === 0 && data.sent.length > 0) setTab('sent');
+  }, [data]);
   const [editing, setEditing] = useState<string | null>(null);
   const [amount, setAmount] = useState('');
   const [note, setNote] = useState('');
@@ -125,7 +130,7 @@ export default function Quotes() {
           { key: 'sent', label: `Envoyés (${data?.sent.length ?? 0})` },
         ]}
         value={tab}
-        onChange={setTab}
+        onChange={(t) => { picked.current = true; setTab(t); }}
       />
       {isLoading ? <ActivityIndicator color={colors.primary} /> : null}
       {!isLoading && list.length === 0 ? (

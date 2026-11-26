@@ -30,6 +30,7 @@ import { mapsUrl } from '@/lib/location';
 import { supabase } from '@/lib/supabase';
 import { useAuthStore } from '@/store/authStore';
 import { useTheme } from '@/theme/useTheme';
+import { safeBack } from '@/lib/nav';
 
 const STATUS: Record<string, { label: string; tone: 'neutral' | 'info' | 'success' | 'collab' | 'danger' }> = {
   draft: { label: 'Brouillon', tone: 'neutral' },
@@ -303,7 +304,7 @@ export default function ProjectDetail() {
             <Button label="Confirmer l'équipe maintenant" icon="checkmark-done" variant="secondary" loading={m.confirmTeam.isPending} onPress={() => act(() => m.confirmTeam.mutateAsync())} />
           ) : null}
           {project.status === 'open' || project.status === 'matched' || project.status === 'draft' ? (
-            <Button label="Annuler le projet" variant="ghost" onPress={() => act(async () => { await m.cancel.mutateAsync(); router.back(); })} />
+            <Button label="Annuler le projet" variant="ghost" onPress={() => act(async () => { await m.cancel.mutateAsync(); safeBack(router); })} />
           ) : null}
         </View>
       ) : null}

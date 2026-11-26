@@ -135,7 +135,7 @@ alter table social_accounts enable row level security;
 
 create policy "social accounts: public ones are readable, owners see all"
   on social_accounts for select
-  using (show_public or profile_id = auth.uid());
+  using (show_public or profile_id = auth.uid() or is_admin());
 
 create policy "owners manage their social accounts"
   on social_accounts for insert

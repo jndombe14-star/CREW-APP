@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ActivityIndicator, Linking, Text, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, Text, View } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
 import { Badge } from '@/components/Badge';
 import { Button } from '@/components/Button';
@@ -90,6 +90,22 @@ export default function AdminScreen() {
               <Text style={[typography.bodyStrong, { color: colors.text }]}>{v.profiles?.full_name} · @{v.profiles?.username}</Text>
               {v.siret ? <Text style={[typography.body, { color: colors.textMuted }]}>SIRET {v.siret}{v.company_name ? ` · ${v.company_name}` : ''}</Text> : null}
               {v.notes ? <Text style={[typography.body, { color: colors.textMuted }]}>{v.notes}</Text> : null}
+              {v.kind === 'super_creator' ? (
+                v.accounts.length === 0 ? (
+                  <Text style={[typography.caption, { color: colors.danger }]}>Aucun compte réseau lié.</Text>
+                ) : (
+                  <View style={{ gap: 4 }}>
+                    <Text style={[typography.micro, { color: colors.textMuted }]}>COMPTES LIÉS (DÉCLARATIFS)</Text>
+                    {v.accounts.map((a) => (
+                      <Pressable key={a.id} disabled={!a.url} onPress={() => a.url && Linking.openURL(a.url)}>
+                        <Text style={[typography.body, { color: colors.text }]}>
+                          {a.platform} · {a.handle ?? a.url ?? '—'}{a.followers != null ? ` · ${a.followers.toLocaleString('fr-FR')} abonnés` : ''}{a.show_public ? '' : ' · masqué'}
+                        </Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                )
+              ) : null}
               {v.document_path ? (
                 <Button label="Voir le justificatif" size="sm" variant="secondary" icon="document-attach-outline" onPress={async () => { const u = await signedUrl(v.document_path as string); if (u) Linking.openURL(u); }} />
               ) : null}

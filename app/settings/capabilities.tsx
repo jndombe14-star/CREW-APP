@@ -152,6 +152,7 @@ export default function Capabilities() {
               </Text>
               <Input label="Précisions (optionnel)" multiline placeholder="Ex : 35k abonnés TikTok, 12k Instagram, drops récents…" value={notes} onChangeText={setNotes} />
               {(accounts?.length ?? 0) === 0 ? <Button label="Ajouter mes réseaux" variant="secondary" icon="link" onPress={() => router.push('/settings/social')} /> : null}
+              {error ? <Text style={[typography.body, { color: colors.danger }]}>{error}</Text> : null}
               <Button label="Envoyer ma demande" icon="send" onPress={submit} loading={sending} />
             </View>
           ) : (
@@ -192,6 +193,7 @@ export default function Capabilities() {
               <Checkbox checked={insurance} onChange={setInsurance}>
                 <Text style={[typography.body, { color: colors.text }]}>Je déclare disposer d'une assurance responsabilité civile professionnelle.</Text>
               </Checkbox>
+              {error ? <Text style={[typography.body, { color: colors.danger }]}>{error}</Text> : null}
               <Button label="Demander la vérification PRO" icon="shield-checkmark" onPress={submit} loading={sending} />
             </View>
           ) : (
@@ -200,7 +202,7 @@ export default function Capabilities() {
         ) : null}
         {latest('pro')?.status === 'rejected' && latest('pro')?.reviewer_note ? <Text style={[typography.caption, { color: colors.danger }]}>Motif : {latest('pro')?.reviewer_note}</Text> : null}
       </Card>
-      {error ? <Text style={[typography.body, { color: colors.danger }]}>{error}</Text> : null}
+      {error && !form ? <Text style={[typography.body, { color: colors.danger }]}>{error}</Text> : null}
 
       <Card style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
         <Icon name="receipt-outline" size={24} color={colors.secondary} />

@@ -43,6 +43,11 @@ export function usePlatformStats() {
   });
 }
 
+export type PendingVerification = import('@/lib/database.types').VerificationRequest & {
+  profiles: { full_name: string; username: string } | null;
+  accounts: { id: string; platform: string; handle: string | null; url: string | null; followers: number | null; show_public: boolean }[];
+};
+
 export function usePendingVerifications() {
   return useQuery({
     queryKey: ['admin-verifications'],
@@ -53,7 +58,17 @@ export function usePendingVerifications() {
         .eq('status', 'pending')
         .order('created_at');
       if (error) throw error;
-      return (data ?? []) as unknown as (import('@/lib/database.types').VerificationRequest & { profiles: { full_name: string; username: string } | null })[];
+      const rows = (data ?? []) as unknown as Omit<PendingVerification, 'accounts'>[];
+      // Reviewers compare the declared audience with the accounts the applicant linked.
+      const ids = [...new Set(rows.map((r) => r.profile_id))];
+      const { data: accs } = ids.length
+        ? await supabase.from('social_accounts').select('id, profile_id, platform, handle, url, followers, show_public').in('profile_id', ids)
+        : { data: [] };
+      const byProfile = new Map<string, PendingVerification['accounts']>();
+      for (const a of (accs ?? []) as unknown as (PendingVerification['accounts'][number] & { profile_id: string })[]) {
+        byProfile.set(a.profile_id, [...(byProfile.get(a.profile_id) ?? []), a]);
+      }
+      return rows.map((r) => ({ ...r, accounts: byProfile.get(r.profile_id) ?? [] })) as PendingVerification[];
     },
   });
 }

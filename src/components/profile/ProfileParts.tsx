@@ -38,7 +38,7 @@ export function ProfileHeader({
           @{profile.username}
           {profile.city ? ` · ${profile.city}` : ''}
         </Text>
-        {tagline ? <Text style={[typography.caption, { color: colors.primary }]}>● {tagline}</Text> : null}
+        {tagline ? <Text style={[typography.caption, { color: colors.success }]}>● {tagline}</Text> : null}
         {chips?.length ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginTop: 2 }}>
             {chips.map((c) => <Badge key={c.label} label={c.label} tone={c.tone ?? 'neutral'} />)}

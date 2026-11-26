@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { Icon, IconName } from '@/components/Icon';
 import { useBlockUser, useIsBlocked, useUnblockUser } from '@/features/trust-safety/useBlocking';
 import { useTheme } from '@/theme/useTheme';
+import { safeBack } from '@/lib/nav';
 
 // "⋮" menu on someone else's profile: share, report, block / unblock.
 export function ProfileMenu({ profileId, name }: { profileId: string; name: string }) {
@@ -25,7 +26,7 @@ export function ProfileMenu({ profileId, name }: { profileId: string; name: stri
         if (isBlocked) await unblock.mutateAsync(profileId);
         else {
           await block.mutateAsync(profileId);
-          router.back();
+          safeBack(router);
         }
       },
     },

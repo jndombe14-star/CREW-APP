@@ -20,6 +20,7 @@ import { supabase } from '@/lib/supabase';
 import { useAuthStore } from '@/store/authStore';
 import { useTheme } from '@/theme/useTheme';
 import type { Collaboration, ExperienceLevel } from '@/lib/database.types';
+import { safeBack } from '@/lib/nav';
 
 const STEPS = ['Concept', 'Équipe', 'Lieu', 'Droits', 'Récap'];
 const FORMATS = ['TikTok / Reels', 'Clip musical', 'Shooting photo', 'Podcast studio', 'Court-métrage'];
@@ -290,7 +291,7 @@ export default function NewProject() {
 
   return (
     <Screen scroll>
-      <BackBar title="Publier un besoin" overline="Nouveau projet" onBack={() => (step > 0 ? setStep(step - 1) : router.back())} />
+      <BackBar title="Publier un besoin" overline="Nouveau projet" onBack={() => (step > 0 ? setStep(step - 1) : safeBack(router))} />
       <StepProgress steps={STEPS} current={step} />
 
       {step === 0 ? (

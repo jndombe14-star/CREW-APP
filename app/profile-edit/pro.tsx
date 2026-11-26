@@ -16,6 +16,7 @@ import { supabase } from '@/lib/supabase';
 import { useAuthStore } from '@/store/authStore';
 import { useTheme } from '@/theme/useTheme';
 import type { PriceUnit } from '@/lib/database.types';
+import { safeBack } from '@/lib/nav';
 
 const PRICE_UNITS: { value: PriceUnit; label: string }[] = [
   { value: 'hour', label: '/ heure' },
@@ -102,7 +103,7 @@ export default function EditProProfile() {
     }
 
     await refetch();
-    router.back();
+    safeBack(router, '/profile');
   };
 
   const onAddService = async () => {

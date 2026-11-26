@@ -10,6 +10,7 @@ import { pickAndUploadImage } from '@/lib/storage';
 import { supabase } from '@/lib/supabase';
 import { useAuthStore } from '@/store/authStore';
 import { useTheme } from '@/theme/useTheme';
+import { safeBack } from '@/lib/nav';
 
 export default function EditPersonalInfo() {
   const { colors, spacing, typography } = useTheme();
@@ -90,7 +91,7 @@ export default function EditPersonalInfo() {
     }
 
     await useAuthStore.getState().refreshProfile();
-    router.back();
+    safeBack(router, '/profile');
   };
 
   return (

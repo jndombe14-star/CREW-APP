@@ -14,6 +14,7 @@ import { pickAndUploadPrivateImage } from '@/lib/storage';
 import { supabase } from '@/lib/supabase';
 import { useAuthStore } from '@/store/authStore';
 import { useTheme } from '@/theme/useTheme';
+import { safeBack } from '@/lib/nav';
 
 const CATEGORIES = [
   { key: 'unpaid_work', title: "Non-respect de l'entraide / travail dissimulé", description: 'Demande de travail gratuit non consenti ou fausse promesse de rémunération.' },
@@ -101,7 +102,7 @@ export default function ReportProfile() {
           <Text style={[typography.body, { color: colors.textMuted, textAlign: 'center' }]}>
             Merci. Notre équipe de modération va examiner ta demande. Référence : {done}. La personne signalée n'est jamais informée de qui l'a faite.
           </Text>
-          <Button label="Retour" onPress={() => router.back()} />
+          <Button label="Retour" onPress={() => safeBack(router)} />
         </View>
       </Screen>
     );
@@ -164,7 +165,7 @@ export default function ReportProfile() {
 
       {error ? <Text style={[typography.body, { color: colors.danger }]}>{error}</Text> : null}
       <Button label="Envoyer le signalement à l'équipe CREW" icon="shield-checkmark" onPress={submit} loading={sending} disabled={!category} />
-      <Button label="Annuler" variant="secondary" onPress={() => router.back()} />
+      <Button label="Annuler" variant="secondary" onPress={() => safeBack(router)} />
     </Screen>
   );
 }

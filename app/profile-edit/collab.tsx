@@ -12,6 +12,7 @@ import { supabase } from '@/lib/supabase';
 import { useAuthStore } from '@/store/authStore';
 import { useTheme } from '@/theme/useTheme';
 import type { ExperienceLevel } from '@/lib/database.types';
+import { safeBack } from '@/lib/nav';
 
 const CONTENT_TYPES = ['Photo', 'Vidéo', 'TikTok', 'Reel', 'Podcast', 'Autre'];
 const LEVELS: { key: ExperienceLevel; label: string }[] = [
@@ -84,7 +85,7 @@ export default function EditCreatorProfile() {
     if (upsertError) return setError(upsertError.message);
     await useAuthStore.getState().refreshProfile();
     await refetch();
-    router.back();
+    safeBack(router, '/profile');
   };
 
   return (

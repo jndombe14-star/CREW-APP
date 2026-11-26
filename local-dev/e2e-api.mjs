@@ -238,6 +238,17 @@ const goodSiret = luhnSiret('7328293200007');
 r = await api(nina, 'POST', 'verification_requests', { profile_id: nina.id, kind: 'pro', siret: goodSiret, company_name: 'Nina Photo' });
 ok(r.status === 201, `SIRET valide accepté (${goodSiret})`, JSON.stringify(r.data));
 
+console.log('\n— Comptes sociaux');
+r = await api(sana, 'POST', 'social_accounts', { profile_id: sana.id, platform: 'instagram', handle: '@sana', followers: 12000 });
+ok(r.status === 201, 'Sana ajoute un compte Instagram', JSON.stringify(r.data));
+const acc = r.data?.[0];
+r = await api(sana, 'PATCH', `social_accounts?id=eq.${acc?.id}`, { verified: true, source: 'oauth' });
+const accNow = (await api(sana, 'GET', `social_accounts?id=eq.${acc?.id}&select=verified,source`)).data?.[0];
+ok(accNow?.verified === false && accNow?.source === 'manual', "on ne peut pas se « certifier » soi-même un compte", JSON.stringify(accNow));
+await api(sana, 'PATCH', `social_accounts?id=eq.${acc?.id}`, { show_public: false });
+ok(((await api(karim, 'GET', `social_accounts?id=eq.${acc?.id}&select=id`)).data ?? []).length === 1, "l'admin voit même un compte masqué (pour la vérification)");
+ok(((await api(theo, 'GET', `social_accounts?id=eq.${acc?.id}&select=id`)).data ?? []).length === 0, 'un compte masqué reste invisible des autres');
+
 console.log('\n— Signalements');
 r = await api(sana, 'POST', 'reports', { reporter_id: sana.id, reported_profile_id: theo.id, reason: 'Comportement déplacé', category: 'harassment', details: 'test' });
 ok(r.status === 201 && r.data[0].ref_code, `signalement créé (réf. ${r.data?.[0]?.ref_code})`, JSON.stringify(r.data));
