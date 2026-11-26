@@ -9,14 +9,16 @@ type Props = {
   style?: ViewStyle;
   /** Pull the content flush against the edges (full-bleed headers, maps...). */
   flush?: boolean;
+  /** Tab screens: the navigator header already owns the top safe-area inset. */
+  noTopInset?: boolean;
 };
 
-export function Screen({ children, scroll = false, style, flush = false }: Props) {
+export function Screen({ children, scroll = false, style, flush = false, noTopInset = false }: Props) {
   const { colors, spacing } = useTheme();
   const Container = scroll ? ScrollView : View;
 
   return (
-    <SafeAreaView style={[styles.base, { backgroundColor: colors.background }]} edges={['top']}>
+    <SafeAreaView style={[styles.base, { backgroundColor: colors.background }]} edges={noTopInset ? [] : ['top']}>
       <Container
         style={scroll ? undefined : [styles.flex, flush ? null : { padding: spacing.lg }, style]}
         contentContainerStyle={

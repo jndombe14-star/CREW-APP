@@ -71,7 +71,7 @@ export default function Projects() {
   };
 
   return (
-    <Screen scroll>
+    <Screen scroll noTopInset>
       <TabHeader title="Projets" overline="CREW" />
 
       {verification === 'none' ? (

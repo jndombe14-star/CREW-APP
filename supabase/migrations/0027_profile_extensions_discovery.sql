@@ -222,7 +222,8 @@ returns table (
   has_upcoming_booking boolean,
   distance_km double precision,
   latitude double precision,
-  longitude double precision
+  longitude double precision,
+  habitual text[]
 )
 language plpgsql
 stable
@@ -251,6 +252,7 @@ begin
         exists (
           select 1 from bookings b where b.professional_profile_id = pp.id and b.status = 'accepted' and b.requested_date >= current_date
         ) as upcoming,
+        p.habitual_availability as hab,
         case when p.location is not null then blurred_point(p.id, p.location, p.privacy_blur_m) end as bp
       from professional_profiles pp
       join profiles p on p.id = pp.profile_id
@@ -267,7 +269,8 @@ begin
       b.vl, b.xpv, b.rt, b.rc, b.pf, b.sc, is_available_now(b.flag, b.until), b.until, b.upcoming,
       case when origin is not null and b.bp is not null then st_distance(b.bp::geography, origin) / 1000.0 end,
       case when b.bp is not null then st_y(b.bp) end,
-      case when b.bp is not null then st_x(b.bp) end
+      case when b.bp is not null then st_x(b.bp) end,
+      b.hab
     from base b
     where (origin is null or (b.bp is not null and st_dwithin(b.bp::geography, origin, p_radius_km * 1000)))
       and (not p_only_available or is_available_now(b.flag, b.until))
@@ -291,6 +294,7 @@ begin
             where a.applicant_id = p.id and a.status = 'accepted' and c2.scheduled_date >= current_date
           )
         ) as upcoming,
+        p.habitual_availability as hab,
         case when p.location is not null then blurred_point(p.id, p.location, p.privacy_blur_m) end as bp
       from creator_profiles cp
       join profiles p on p.id = cp.profile_id
@@ -306,7 +310,8 @@ begin
       b.vl, b.xpv, b.rt, b.rc, null::numeric, 0, is_available_now(b.flag, b.until), b.until, b.upcoming,
       case when origin is not null and b.bp is not null then st_distance(b.bp::geography, origin) / 1000.0 end,
       case when b.bp is not null then st_y(b.bp) end,
-      case when b.bp is not null then st_x(b.bp) end
+      case when b.bp is not null then st_x(b.bp) end,
+      b.hab
     from base b
     where (origin is null or (b.bp is not null and st_dwithin(b.bp::geography, origin, p_radius_km * 1000)))
       and (not p_only_available or is_available_now(b.flag, b.until))

@@ -56,7 +56,7 @@ export default function ProfileTab() {
   const missing = checks.filter((c) => !c.done);
 
   return (
-    <Screen scroll>
+    <Screen scroll noTopInset>
       <TabHeader title="Profil" overline="CREW" />
 
       <View style={{ flexDirection: 'row', gap: spacing.lg, alignItems: 'center' }}>

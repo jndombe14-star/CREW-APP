@@ -36,6 +36,25 @@ export const colors = {
     unavailable: '#E8963B',
     ring: '#FFC629',
     overlay: 'rgba(15, 23, 42, 0.28)',
+    // Stitch design-system names (DESIGN.md), used by the faithful screens.
+    surfaceLowest: '#FFFFFF',
+    surfaceLow: '#F2F3FF',
+    surfaceContainer: '#EAEDFF',
+    surfaceHigh: '#E2E7FF',
+    onSurface: '#131B2E',
+    onSurfaceVariant: '#5C403A',
+    outline: '#906F69',
+    outlineVariant: '#E5BEB6',
+    primaryFixed: '#FFDAD3',
+    onPrimaryFixed: '#3F0400',
+    secondaryFixed: '#E1E0FF',
+    onSecondaryFixed: '#07006C',
+    tertiaryFixed: '#C9E6FF',
+    onTertiaryFixed: '#001E2F',
+    errorContainer: '#FFDAD6',
+    onErrorContainer: '#93000A',
+    inverseSurface: '#283044',
+    inverseOnSurface: '#EEF0FF',
   },
   dark: {
     background: '#0F1424',
@@ -70,6 +89,24 @@ export const colors = {
     unavailable: '#F0A85C',
     ring: '#FFC629',
     overlay: 'rgba(0, 0, 0, 0.5)',
+    surfaceLowest: '#171D33',
+    surfaceLow: '#1E2540',
+    surfaceContainer: '#262E4D',
+    surfaceHigh: '#2C3454',
+    onSurface: '#EEF0FF',
+    onSurfaceVariant: '#B8ADA9',
+    outline: '#8F8782',
+    outlineVariant: '#4A3F3B',
+    primaryFixed: '#4A1A12',
+    onPrimaryFixed: '#FFDAD3',
+    secondaryFixed: '#2A2C5C',
+    onSecondaryFixed: '#E1E0FF',
+    tertiaryFixed: '#0B3B52',
+    onTertiaryFixed: '#C9E6FF',
+    errorContainer: '#4A1B1B',
+    onErrorContainer: '#FFDAD6',
+    inverseSurface: '#EEF0FF',
+    inverseOnSurface: '#283044',
   },
 } as const;
 
@@ -114,6 +151,26 @@ export const typography = {
   labelLg: { fontFamily: fonts.semibold, fontSize: 14, lineHeight: 18, letterSpacing: 0.14 },
   micro: { fontFamily: fonts.bold, fontSize: 10, lineHeight: 12, letterSpacing: 0.4 },
 };
+
+// Stitch scale (Tailwind config of the export): space-2xs..2xl, rounded lg/xl/2xl, type ramp.
+export const st = {
+  space: { '2xs': 4, xs: 8, sm: 12, md: 16, lg: 24, xl: 32, '2xl': 48 },
+  gutter: 16,
+  radius: { sm: 4, lg: 8, xl: 12, '2xl': 16, full: 999 },
+  type: {
+    displayLg: { fontFamily: fonts.extrabold, fontSize: 40, lineHeight: 48, letterSpacing: -1.2 },
+    displayMobile: { fontFamily: fonts.extrabold, fontSize: 32, lineHeight: 40, letterSpacing: -0.8 },
+    headlineLg: { fontFamily: fonts.bold, fontSize: 28, lineHeight: 36, letterSpacing: -0.56 },
+    headlineMd: { fontFamily: fonts.bold, fontSize: 22, lineHeight: 28, letterSpacing: -0.33 },
+    headlineSm: { fontFamily: fonts.bold, fontSize: 18, lineHeight: 24, letterSpacing: -0.18 },
+    bodyLg: { fontFamily: fonts.regular, fontSize: 16, lineHeight: 24 },
+    bodyMd: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 20 },
+    bodySm: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 16 },
+    labelLg: { fontFamily: fonts.semibold, fontSize: 14, lineHeight: 18, letterSpacing: 0.14 },
+    labelMd: { fontFamily: fonts.semibold, fontSize: 12, lineHeight: 16, letterSpacing: 0.24 },
+    labelSm: { fontFamily: fonts.bold, fontSize: 10, lineHeight: 12, letterSpacing: 0.4 },
+  },
+} as const;
 
 // Warm slate shadows from the design system (levels 1 and 2).
 export const shadows = {

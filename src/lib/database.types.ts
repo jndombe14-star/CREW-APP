@@ -356,6 +356,8 @@ export type DiscoverPerson = {
   distance_km: number | null;
   latitude: number | null;
   longitude: number | null;
+  /** Habitual availability slots chosen at onboarding ('weekends' | 'weekdays' | 'evenings'). */
+  habitual: string[];
 };
 
 export type Spot = {

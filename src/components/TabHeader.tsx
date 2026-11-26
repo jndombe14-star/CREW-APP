@@ -9,6 +9,8 @@ import { useTheme } from '@/theme/useTheme';
 // Top bar shared by the five tab screens: title on the left, notifications + own profile
 // shortcut on the right (as in the Stitch screens).
 export function TabHeader({ title, overline }: { title: string; overline?: string }) {
+  // The tab navigator now renders the Stitch header (see (tabs)/_layout.tsx); kept for old call sites.
+  if (title) return null;
   const { colors, spacing, radius, typography } = useTheme();
   const router = useRouter();
   const profile = useAuthStore((s) => s.profile);

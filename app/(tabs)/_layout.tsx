@@ -1,40 +1,56 @@
 import { Tabs } from 'expo-router';
-import { Icon, IconName } from '@/components/Icon';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { MIcon } from '@/components/MIcon';
+import { StHeader } from '@/components/st/StHeader';
 import { useUnreadMessagesCount } from '@/features/messaging/useConversations';
 import { useTheme } from '@/theme/useTheme';
 
-function tabIcon(active: IconName, inactive: IconName) {
-  return ({ focused, color }: { focused: boolean; color: unknown }) => <Icon name={focused ? active : inactive} size={24} color={color as string} />;
-}
+const icon = (name: string) => ({ color }: { color: unknown }) => <MIcon name={name} size={24} color={color as string} />;
 
+// Bottom bar of the Stitch screens: h-16, surface background, 24px icon + 10px label,
+// primary when active, on-surface-variant otherwise. The top bar is the "C" logo header.
 export default function TabsLayout() {
   const { colors, fonts } = useTheme();
+  const insets = useSafeAreaInsets();
   const unread = useUnreadMessagesCount();
 
   return (
     <Tabs
       initialRouteName="discover"
       screenOptions={{
-        headerShown: false,
+        headerShown: true,
         tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.textMuted,
-        tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border, height: 64, paddingTop: 6, paddingBottom: 8 },
-        tabBarLabelStyle: { fontFamily: fonts.semibold, fontSize: 11 },
+        tabBarInactiveTintColor: colors.onSurfaceVariant,
+        tabBarStyle: {
+          backgroundColor: colors.background,
+          borderTopWidth: 0,
+          height: 64 + insets.bottom,
+          paddingTop: 4,
+          paddingBottom: insets.bottom + 4,
+          shadowColor: '#000',
+          shadowOpacity: 0.04,
+          shadowRadius: 12,
+          shadowOffset: { width: 0, height: -2 },
+          elevation: 8,
+        },
+        tabBarLabelStyle: { fontFamily: fonts.bold, fontSize: 10, letterSpacing: 0.4 },
+        tabBarItemStyle: { gap: 2 },
       }}
     >
-      <Tabs.Screen name="discover" options={{ title: 'Découvrir', tabBarIcon: tabIcon('compass', 'compass-outline') }} />
-      <Tabs.Screen name="map" options={{ title: 'Carte', tabBarIcon: tabIcon('map', 'map-outline') }} />
-      <Tabs.Screen name="projects" options={{ title: 'Projets', tabBarIcon: tabIcon('albums', 'albums-outline') }} />
+      <Tabs.Screen name="discover" options={{ title: 'Découvrir', header: () => <StHeader title="Découvrir" logo tabs />, tabBarIcon: icon('explore') }} />
+      <Tabs.Screen name="map" options={{ title: 'Carte', header: () => <StHeader title="Carte" logo tabs />, tabBarIcon: icon('map') }} />
+      <Tabs.Screen name="projects" options={{ title: 'Projets', header: () => <StHeader title="Projets" tabs />, tabBarIcon: icon('folder_special') }} />
       <Tabs.Screen
         name="messages"
         options={{
           title: 'Messages',
-          tabBarIcon: tabIcon('chatbubble', 'chatbubble-outline'),
+          header: () => <StHeader title="Messages" tabs />,
+          tabBarIcon: icon('chat_bubble'),
           tabBarBadge: unread > 0 ? unread : undefined,
           tabBarBadgeStyle: { backgroundColor: colors.primary, color: '#FFF', fontFamily: fonts.bold },
         }}
       />
-      <Tabs.Screen name="profile" options={{ title: 'Profil', tabBarIcon: tabIcon('person-circle', 'person-circle-outline') }} />
+      <Tabs.Screen name="profile" options={{ title: 'Profil', header: () => <StHeader title="Profil" tabs />, tabBarIcon: icon('account_circle') }} />
     </Tabs>
   );
 }

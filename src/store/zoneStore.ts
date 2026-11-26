@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { getCurrentDeviceLocation, geocodeAddress } from '@/lib/location';
+import { useAuthStore } from '@/store/authStore';
 
 // The "zone active" shown in Découvrir/Carte: the device position when allowed, otherwise
 // a zone typed by the user (geocoded, persisted).
@@ -44,6 +45,9 @@ export const useZoneStore = create<ZoneState>((set, get) => ({
       } catch {
         // ignore storage problems
       }
+      // No device position and nothing saved: fall back to the city of the profile so a zone is always active.
+      const city = useAuthStore.getState().profile?.city;
+      if (city && (await get().setManual(city))) return;
       set({ status: 'denied', error: message });
     }
   },

@@ -100,7 +100,7 @@ export default function MapScreen() {
   const selectedSpot: Spot | undefined = selection?.kind === 'spot' ? spotList.find((s) => s.id === selection.id) : undefined;
 
   return (
-    <Screen scroll>
+    <Screen scroll noTopInset>
       <TabHeader title="Carte" overline="CREW" />
 
       <Card style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md }}>
