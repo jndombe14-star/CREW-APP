@@ -1,9 +1,10 @@
-import { Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { BrandMark } from '@/components/BrandMark';
 import { Button } from '@/components/Button';
 import { IconCircle } from '@/components/IconCircle';
 import { Screen } from '@/components/Screen';
+import { useBetaStatus } from '@/features/beta/useBeta';
 import { useTheme } from '@/theme/useTheme';
 
 const POINTS = [
@@ -15,6 +16,7 @@ const POINTS = [
 export default function Welcome() {
   const { colors, spacing, typography } = useTheme();
   const router = useRouter();
+  const inviteRequired = useBetaStatus().data?.invite_required === true;
 
   return (
     <Screen scroll>
@@ -46,6 +48,13 @@ export default function Welcome() {
       <View style={{ gap: spacing.sm, marginTop: spacing.md }}>
         <Button label="Créer mon compte" iconRight="arrow-forward" onPress={() => router.push('/register')} />
         <Button label="J'ai déjà un compte" variant="secondary" onPress={() => router.push('/login')} />
+        {inviteRequired ? (
+          <Pressable onPress={() => router.push('/waitlist')} style={{ alignItems: 'center', paddingVertical: spacing.xs }}>
+            <Text style={[typography.body, { color: colors.textMuted }]}>
+              Bêta privée — <Text style={{ color: colors.primary, textDecorationLine: 'underline' }}>rejoindre la liste d'attente</Text>
+            </Text>
+          </Pressable>
+        ) : null}
       </View>
     </Screen>
   );

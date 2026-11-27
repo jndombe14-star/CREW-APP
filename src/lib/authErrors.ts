@@ -7,6 +7,7 @@ export function frenchAuthError(message: string): string {
   if (m.includes('rate limit')) return 'Trop de tentatives. Réessaie dans quelques minutes.';
   if (m.includes('password should be at least')) return 'Le mot de passe est trop court.';
   if (m.includes('token has expired') || m.includes('invalid') && m.includes('token')) return 'Code invalide ou expiré. Demande-en un nouveau.';
+  if (m.includes('database error saving new user') || m.includes('invite_required')) return "Inscription impossible : code d'invitation invalide, expiré ou déjà utilisé.";
   if (m.includes('network') || m.includes('fetch')) return 'Connexion impossible. Vérifie ta connexion internet.';
   return message;
 }

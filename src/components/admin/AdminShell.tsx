@@ -15,6 +15,7 @@ export const ADMIN_NAV = [
   { href: '/admin/queue', label: 'À traiter', icon: 'fact_check' },
   { href: '/admin/users', label: 'Utilisateurs', icon: 'group' },
   { href: '/admin/content', label: 'Contenus', icon: 'inventory_2' },
+  { href: '/admin/beta', label: 'Bêta & invitations', icon: 'vpn_key' },
   { href: '/admin/broadcast', label: 'Annonces', icon: 'campaign' },
   { href: '/admin/cms', label: 'Défis & Academy', icon: 'emoji_events' },
   { href: '/admin/audit', label: "Journal d'audit", icon: 'history' },

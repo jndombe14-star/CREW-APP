@@ -10,6 +10,7 @@ import { Icon } from '@/components/Icon';
 import { Input } from '@/components/Input';
 import { Screen } from '@/components/Screen';
 import { PASSWORD_RULES, frenchAuthError, passwordScore } from '@/lib/authErrors';
+import { checkInviteCode, useBetaStatus } from '@/features/beta/useBeta';
 import { supabase } from '@/lib/supabase';
 import { useTheme } from '@/theme/useTheme';
 
@@ -30,6 +31,9 @@ export default function Register() {
   const [acceptTerms, setAcceptTerms] = useState(false);
   const [alertsOptIn, setAlertsOptIn] = useState(true);
   const [usernameState, setUsernameState] = useState<'idle' | 'checking' | 'free' | 'taken' | 'invalid'>('idle');
+  const [inviteCode, setInviteCode] = useState('');
+  const beta = useBetaStatus();
+  const inviteRequired = beta.data?.invite_required === true;
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -65,6 +69,10 @@ export default function Register() {
 
   const onSubmit = async () => {
     setError(null);
+    if (inviteRequired && !inviteCode.trim()) {
+      setError("Saisis ton code d'invitation.");
+      return;
+    }
     if (usernameState !== 'free') {
       setError(usernameState === 'taken' ? 'Ce pseudo est déjà pris.' : 'Choisis un pseudo valide.');
       return;
@@ -87,11 +95,16 @@ export default function Register() {
     }
 
     setLoading(true);
+    if (inviteRequired && !(await checkInviteCode(inviteCode))) {
+      setLoading(false);
+      setError("Ce code d'invitation est invalide, expiré ou déjà utilisé.");
+      return;
+    }
     // Profile row is created by the handle_new_user trigger from this metadata.
     const { data, error: signUpError } = await supabase.auth.signUp({
       email: email.trim(),
       password,
-      options: { data: { full_name: normalized, username: normalized, alerts_opt_in: alertsOptIn } },
+      options: { data: { full_name: normalized, username: normalized, alerts_opt_in: alertsOptIn, ...(inviteRequired ? { invite_code: inviteCode.trim() } : {}) } },
     });
     setLoading(false);
 
@@ -118,6 +131,24 @@ export default function Register() {
           Crée du contenu avec des vidéastes, modèles et créateurs près de chez toi.
         </Text>
       </Card>
+
+      {inviteRequired ? (
+        <View style={{ gap: spacing.xs }}>
+          <Input
+            label="Code d'invitation"
+            icon="key-outline"
+            placeholder="XXXX-XXXX"
+            autoCapitalize="characters"
+            autoCorrect={false}
+            value={inviteCode}
+            onChangeText={setInviteCode}
+            hint="CREW est en bêta privée : il te faut un code pour créer un compte."
+          />
+          <Pressable onPress={() => router.push('/waitlist')}>
+            <Text style={[typography.body, { color: colors.primary, textDecorationLine: 'underline' }]}>Pas de code ? Rejoindre la liste d'attente</Text>
+          </Pressable>
+        </View>
+      ) : null}
 
       <Input
         label="Pseudo créateur"
