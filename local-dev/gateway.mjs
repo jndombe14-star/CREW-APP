@@ -33,7 +33,7 @@ const verify = (tok) => {
 
 // --- SQL helper (parameters passed as psql variables, so no string interpolation of user input)
 function sql(query, vars = {}) {
-  const args = ['-X', '-A', '-t', '-d', 'crew_local', '-v', 'ON_ERROR_STOP=1'];
+  const args = ['-X', '-q', '-A', '-t', '-d', 'crew_local', '-v', 'ON_ERROR_STOP=1'];
   for (const [k, v] of Object.entries(vars)) args.push('-v', `${k}=${v ?? ''}`);
   const out = execFileSync(PSQL, args, { input: query, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] });
   return out.trim();
