@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
+import { uniqueTopic } from '@/lib/realtime';
 import type { Message } from '@/lib/database.types';
 
 export function useMessages(conversationId: string | undefined) {
@@ -25,7 +26,7 @@ export function useMessages(conversationId: string | undefined) {
     if (!conversationId) return;
 
     const channel = supabase
-      .channel(`messages:${conversationId}`)
+      .channel(uniqueTopic(`messages:${conversationId}`))
       .on(
         'postgres_changes',
         { event: 'INSERT', schema: 'public', table: 'messages', filter: `conversation_id=eq.${conversationId}` },

@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
+import { uniqueTopic } from '@/lib/realtime';
 import { useAuthStore } from '@/store/authStore';
 import type { ConversationRow } from '@/lib/database.types';
 
@@ -25,7 +26,7 @@ export function useConversations() {
   useEffect(() => {
     if (!userId) return;
     const channel = supabase
-      .channel(`inbox:${userId}`)
+      .channel(uniqueTopic(`inbox:${userId}`))
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, () => {
         qc.invalidateQueries({ queryKey: ['conversations', userId] });
       })

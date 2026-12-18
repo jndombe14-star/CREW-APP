@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
+import { uniqueTopic } from '@/lib/realtime';
 import { useAuthStore } from '@/store/authStore';
 import type { Notification } from '@/lib/database.types';
 
@@ -28,7 +29,7 @@ export function useNotifications() {
     if (!userId) return;
 
     const channel = supabase
-      .channel(`notifications:${userId}`)
+      .channel(uniqueTopic(`notifications:${userId}`))
       .on(
         'postgres_changes',
         { event: 'INSERT', schema: 'public', table: 'notifications', filter: `recipient_id=eq.${userId}` },
